@@ -1,0 +1,129 @@
+---
+name: commit-message
+description: >
+  Craft a commit message from a diff or description of changes. Use this skill
+  whenever the user provides a diff, asks to write a commit message, or says
+  things like "commit this", "write a commit for", "what should my commit say",
+  or pastes code changes and wants them summarized for version control. Always
+  use this skill when a git diff is present in the conversation, even if the
+  user doesn't explicitly ask for a commit message.
+allowed-tools: Bash(git diff*), Bash(git branch*)
+---
+
+# Commit Message Skill
+
+Produce a single, well-crafted commit message following the Scoped Commits
+format and the rules below.
+
+## Format
+
+**With body:**
+```
+scope: Description
+
+Body paragraph(s).
+
+Closes: AB1234
+```
+
+**Without body (ticket goes in summary):**
+```
+scope: Description (AB1234)
+```
+
+## Rules
+
+### Summary line
+- Format: `scope: Description`
+- **50 characters max** — the entire line, including scope, colon, and ticket
+  if present
+- First word of the description is **capitalized**
+- Imperative mood ("Add", "Fix", "Extract", not "Added", "Fixes", "Extracting")
+- Captures the intent or outcome of the change — not a literal list of edits
+- No period at the end
+- If there is no body, append the ticket number in parentheses at the end:
+  `scope: Description (AB1234)`
+
+### Scope
+- Reflects a **feature area or functionality** of the app — not a commit type
+- Think: what part of the product does this touch?
+- Examples: `shopping rules`, `apv`, `carrier aliases`, `rate filtering`,
+  `portal`, `movement`, `shipment`, `oauth`, `warehouse routing`
+- Should be lowercase; one or two words is ideal
+- If the diff touches multiple unrelated areas, pick the dominant one or use a
+  broader parent name
+- If scope is ambiguous, ask one focused question before writing
+
+### Body
+- **Past tense** ("extracted", "replaced", "fixed")
+- **72 characters max per line** — hard wrap at 72
+- **Paragraphs only** — no bullet points, no dashes, no numbered lists
+- Blank line between paragraphs
+- Omit entirely if the summary is self-explanatory (put ticket in summary then)
+
+### Body content (include what's applicable)
+1. The reason behind the change or the problem being solved
+2. What was changed and how it addresses the problem, at a high level
+3. Relevant background or references
+4. Alternatives considered and why they were ruled out
+
+### Ticket trailer
+- Add as a trailer after the body, separated by a blank line
+- Use the appropriate keyword:
+  - `Closes: AB1234` — the commit fully resolves the ticket
+  - `Fixes: AB1234` — the commit fixes a bug tracked by the ticket
+  - `Related: AB1234` — the commit is connected to the ticket but doesn't
+    close it
+- The ticket number is usually auto-detected from the branch name; ask only
+  if the branch name has no ticket prefix and no ticket was provided
+- If no ticket can be determined, omit the trailer entirely
+
+## Behavior
+
+- If no diff is provided, run `git diff --staged` to get the staged changes.
+  If that returns nothing, fall back to `git diff HEAD`.
+- Run `git branch --show-current` to get the current branch name. If the
+  branch name starts with a ticket number (e.g. `AB1234-implement-the-thing`),
+  extract it and use it as the ticket reference. This takes priority over any
+  manually provided ticket number.
+- Read the full diff carefully before writing anything
+- If the scope isn't clear from the diff, ask one focused question
+- Output only the commit message — no preamble, no explanation, no code fences
+- Never exceed 50 chars on the summary line; rewrite if needed
+
+## Examples
+
+**Trivial fix, no body — ticket in summary:**
+```
+apv: Fix null ref in CSV export function (AB1082)
+```
+
+**Feature with context:**
+```
+shopping rules: Add ShoppingRules controller
+
+The reverse auction page previously relied on a Dynamics AX form that
+was being decommissioned. Introduced a new controller and service layer
+to manage shopping rules natively in the portal, preserving existing
+business logic while decoupling it from the legacy system.
+
+Closes: AB998
+```
+
+**Refactor with context:**
+```
+easypost: Extract mapping into dedicated layer
+
+The mapping logic had been embedded directly in the service class,
+making unit testing difficult and coupling transport concerns to
+business logic. Extracted all EasyPost entity conversions into a
+standalone mapper using Mapperly, reducing the service to
+orchestration only.
+
+Related: AB1044
+```
+
+**CI/infra change, no body — ticket in summary:**
+```
+nuget: Add prerelease pipeline for packages (AB871)
+```

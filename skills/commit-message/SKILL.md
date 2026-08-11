@@ -12,7 +12,7 @@ allowed-tools: Bash(git diff*), Bash(git branch*)
 
 # Commit Message Skill
 
-Produce a single, well-crafted commit message following the Scoped Commits
+Produce a single, well-crafted commit message following the [Scoped Commits](https://scopedcommits.com/)
 format and the rules below.
 
 ## Format
@@ -47,8 +47,8 @@ scope: Description (AB1234)
 ### Scope
 - Reflects a **feature area or functionality** of the app — not a commit type
 - Think: what part of the product does this touch?
-- Examples: `shopping rules`, `apv`, `carrier aliases`, `rate filtering`,
-  `portal`, `movement`, `shipment`, `oauth`, `warehouse routing`
+- Examples: `auth`, `billing`, `checkout`, `search`, `notifications`,
+  `api`, `admin`, `onboarding`, `settings`, `reporting`
 - Should be lowercase; one or two words is ideal
 - If the diff touches multiple unrelated areas, pick the dominant one or use a
   broader parent name
@@ -88,6 +88,14 @@ scope: Description (AB1234)
   manually provided ticket number.
 - Read the full diff carefully before writing anything
 - If the scope isn't clear from the diff, ask one focused question
+- **If the diff shows *what* changed but not *why*** — the underlying
+  problem, bug, or motivation isn't inferable from the code itself — ask
+  one focused question about the reason for the change before writing the
+  body. A body written without knowing the "why" tends to just restate the
+  diff in prose, which isn't useful. It's fine to write the summary line
+  in the meantime, but hold off on the body until you know the reason, or
+  proceed with summary-only (ticket in parentheses) if the user doesn't
+  have more context to give.
 - Output only the commit message — no preamble, no explanation, no code fences
 - Never exceed 50 chars on the summary line; rewrite if needed
 
@@ -95,35 +103,34 @@ scope: Description (AB1234)
 
 **Trivial fix, no body — ticket in summary:**
 ```
-apv: Fix null ref in CSV export function (AB1082)
+api: Fix null ref in export function (AB1082)
 ```
 
 **Feature with context:**
 ```
-shopping rules: Add ShoppingRules controller
+auth: Add SSO login controller
 
-The reverse auction page previously relied on a Dynamics AX form that
-was being decommissioned. Introduced a new controller and service layer
-to manage shopping rules natively in the portal, preserving existing
-business logic while decoupling it from the legacy system.
+The login page previously relied on a legacy form-based flow that
+was being decommissioned. Introduced a new controller and service
+layer to handle SSO natively, preserving existing session logic
+while decoupling it from the legacy system.
 
 Closes: AB998
 ```
 
 **Refactor with context:**
 ```
-easypost: Extract mapping into dedicated layer
+billing: Extract mapping into dedicated layer
 
 The mapping logic had been embedded directly in the service class,
 making unit testing difficult and coupling transport concerns to
-business logic. Extracted all EasyPost entity conversions into a
-standalone mapper using Mapperly, reducing the service to
-orchestration only.
+business logic. Extracted all invoice entity conversions into a
+standalone mapper, reducing the service to orchestration only.
 
 Related: AB1044
 ```
 
 **CI/infra change, no body — ticket in summary:**
 ```
-nuget: Add prerelease pipeline for packages (AB871)
+ci: Add prerelease pipeline for packages (AB871)
 ```

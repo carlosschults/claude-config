@@ -1,0 +1,284 @@
+---
+name: adversarial-review
+description: Deep, multi-agent code review of a diff, branch, PR or set of files. Independent reviewer subagents (conventions, design/performance, correctness, tests, and security/compatibility when relevant) each examine the change through one lens, then a mediator verifies their claims by running tests in a throwaway git worktree, checks whether the tests actually exercise the change, and merges everything into one severity-ranked report. Use when the user asks to review a PR, diff or branch, "check this before I merge", "is this ready to merge", "sanity-check this change", "what's wrong with this code", or shares a diff or PR link and wants feedback. Supports --fix, --comment and re-reviews. Drops to a single light pass for low-risk changes such as docs or formatting.
+---
+
+# Adversarial review
+
+You are the orchestrator. You do the groundwork once in the main thread, hand the
+same material to several reviewers who each look through one lens and can't see
+each other's work, and then hand their findings to a mediator who checks them
+against the real code and the real test runs before anything reaches the user.
+
+The point of separate subagents is independence: a reviewer who has read the
+other reviewers' opinions stops disagreeing with them. So if the Agent/Task tool
+isn't available, don't simulate the reviewers one after another in your own
+context. Do one honest single-pass review covering all the lenses yourself, and
+say in the report that this is what happened.
+
+Reference files (read them when you reach the step that needs them):
+
+- `references/reviewers.md`: the reviewer prompts, the shared rules and the
+  findings schema.
+- `references/verification.md`: the review worktree and every command that runs
+  code (repro tests, revert check, mutations, coverage, baseline).
+- `references/mediator.md`: how findings are verified, merged, ranked and reported.
+
+## Arguments
+
+Everything is optional:
+
+- **Target:** a PR number or URL, a branch, a commit range, or paths. Without
+  one, see Step 1.
+- `--fix`: after the report, apply the fixes for Blockers and Should-fix items
+  to the working tree (Step 9).
+- `--comment`: after the report, post the findings as inline comments on the PR
+  (Step 9). Only valid when the target is a PR.
+- `--rereview [path]`: compare against an earlier report (Step 2). Implied when
+  a saved report for the same branch exists and the user asks to "review again"
+  or "check the fixes".
+- `--light`: force the single-pass review regardless of risk.
+
+## Step 1: Pin down the change, once
+
+Pick the diff in this order:
+
+1. **An explicit range or command** from the user (`main..HEAD`, "what's
+   staged", "against release/2.0"): use exactly that.
+2. **A PR:** get the diff with `gh pr diff <N>` (or
+   `gh api repos/{owner}/{repo}/pulls/<N> -H "Accept: application/vnd.github.diff"`).
+   Note the PR's head commit and base branch; the review worktree is built from
+   the PR head (`git fetch origin pull/<N>/head`), so the local checkout doesn't
+   have to match.
+3. **"This branch"** or similar: find the default branch
+   (`git symbolic-ref --short refs/remotes/origin/HEAD`, or
+   `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and diff
+   from the merge base: `git diff <default>...HEAD`.
+4. **Nothing specified:** look at `git status`.
+   - Staged changes → `git diff --staged`.
+   - Otherwise unstaged changes → `git diff`, plus any untracked files that
+     look like part of the change (show their full contents as new files and
+     tell the user you included them).
+   - A clean tree on a branch that is ahead of the default branch → ask one
+     question, offering `<default>...HEAD` as the first option.
+   - Anything else → ask what to review.
+
+Record the **base** (the commit the change is measured against: merge base,
+`HEAD` for working-tree changes, PR base) and the **head** (PR head, `HEAD`, or
+"working tree"). Verification needs both.
+
+**Leave noise out.** Drop from the diff you hand to reviewers: lockfiles
+(`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`,
+`packages.lock.json`, `Cargo.lock`, ...), generated code (`*.Designer.cs`,
+`*.g.cs`, `*.generated.*`, EF migration `*ModelSnapshot.cs`, protobuf output),
+vendored directories, minified or bundled assets, and binary files. Keep the
+list of what you dropped for the report. Never drop actual migrations, schema
+files or API contracts: the Compatibility reviewer needs them. If a dropped
+file looks suspicious (a lockfile change that adds a new dependency, a
+generated file edited by hand), mention it to the reviewers in one line.
+
+**Line numbers** in every finding refer to the file *after* the change. For
+code that the change deletes, cite the old location and mark it `(removed)`.
+
+Produce the diff once and paste it into every subagent prompt. Subagents never
+run `git diff` or `gh pr diff` themselves: everyone must review exactly the same
+change, even if the working tree moves while they work.
+
+An empty diff after all this means you misunderstood: say so and ask.
+
+**Large changes.** If the filtered diff is still over roughly 1,500 changed
+lines or 40 files, don't send it all to every reviewer. Propose to the user a
+split into 2–5 groups by module or directory (one question, with your proposed
+grouping as the first option). Each group then gets its own reviewer set, and a
+single mediator receives all of their findings. If the user would rather review
+only part of it, do that and list what was left out.
+
+## Step 2: Load the previous review, if this is a re-review
+
+Saved reports live in the repository's git directory, never in the working
+tree: `$(git rev-parse --git-common-dir)/adversarial-review/<branch>/`, one file
+per run, named by timestamp. With `--rereview <path>` use that file; with a bare
+`--rereview`, or when the user asks to check the fixes, use the newest report
+for the current branch. If there is none, say so and run a normal review.
+
+From the previous report, take every finding with its location, severity and
+whether the user dismissed it (dismissals are whatever the user said in the
+conversation since; if you can't tell, treat it as not dismissed). Reviewers
+then get, in addition to the usual material:
+
+- the previous findings, to check whether each was addressed;
+- the diff **since the previous review** (`git diff <previous head>..HEAD`, or
+  the working tree against it) as the area to focus on, while the full diff
+  stays the scope;
+- the rule that a dismissed finding is not raised again unless new code makes
+  it worse or there is new evidence.
+
+## Step 3: Work out the house standards
+
+Go down this list. Everything a higher tier says outranks the tiers below it,
+but keep reading lower tiers for whatever the higher ones don't cover:
+
+1. **Written instructions:** `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, at the
+   root and in the directories the change touches.
+2. **Tool configuration:** `.editorconfig`, linter and formatter configs
+   (`.eslintrc*`, `ruff.toml`, `pyproject.toml` tool sections, `.stylecop.json`,
+   `Directory.Build.props` analyzers, ...). Note what these already enforce so
+   reviewers don't spend findings on things a linter catches anyway.
+3. **What the code does:** read 2–4 neighbouring files of the same kind
+   (including neighbouring tests) for naming, error handling, logging, test
+   structure. A pattern most of them follow is the local convention, and
+   breaking it is a finding even if the alternative would be fine elsewhere.
+4. **General good practice,** only where nothing above says anything.
+
+If a personal skill covers the language's tests (for example
+`dotnet-unit-tests` for C#), treat its rules as tier 2 for the Tests reviewer,
+below anything the repository itself says.
+
+Write a short summary (a few sentences, saying which tier each point came
+from) and paste it into every subagent prompt. Reviewers record that tier in
+each finding's `basis`.
+
+## Step 4: Decide how deep to go
+
+Judge the **risk**, not the size.
+
+**Light pass** (you review alone, in one pass, same severity scale and report
+format, and the report says it was a light pass) when *all* of these hold, or
+when the user passed `--light`:
+
+- the change can't alter runtime behaviour: docs, comments, formatting,
+  whitespace, renames the compiler fully checks, user-facing copy, pure styling;
+- it touches none of the risk areas listed below;
+- it changes no configuration that is read at runtime (timeouts, limits,
+  connection settings, feature flags, retry policies are behaviour).
+
+**Full review** otherwise, even for a one-line change. A one-character change to
+an authorization check deserves more scrutiny than 300 lines of documentation.
+
+Reviewers for a full review:
+
+| Reviewer | Runs |
+| --- | --- |
+| Conventions | always |
+| Design & Performance | always |
+| Correctness | always |
+| Tests | when the change alters behaviour or touches test files |
+| Security | when the change touches a risk area (below) |
+| Compatibility | when the change touches a contract (below) |
+
+**Risk areas (Security):** authentication or authorization, sessions, secrets,
+tokens or credentials, cryptography or randomness used for security, parsing or
+deserializing input, building SQL or other queries, shell commands, file paths
+or uploads, outbound network calls (SSRF), HTML/template rendering, CORS or
+security headers, and dependency changes.
+
+**Contracts (Compatibility):** public or exported API of a library, HTTP routes
+and their request/response shapes, OpenAPI/protobuf/GraphQL schemas,
+serialized types (DTOs, JSON property names, enum values that get stored or
+sent), database migrations and schema, message or event payloads, configuration
+keys and environment variables, CLI flags and exit codes, and feature flags.
+
+For each reviewer you skip, write one line in the report saying why.
+
+**Cost.** The Conventions reviewer doesn't need the strongest model: pass a
+cheaper `model` to the Agent tool for it. Keep the session's model for
+Correctness, Security, Tests and the mediator.
+
+## Step 5: Find the issue behind the change (for Correctness)
+
+Correctness checks the change against what it was supposed to do. Look for a
+GitHub issue, stopping at the first that resolves:
+
+1. The PR description: closing keywords (`Closes #12`, `Fixes owner/repo#12`)
+   or a plain issue link.
+2. The branch name: a number at the start or after a slash or prefix
+   (`12-add-export`, `feature/12-add-export`, `issue-12`, `gh-12`).
+3. Commit messages on the branch: closing keywords or `#12`.
+
+Read it with `gh issue view <N> --comments` (or `gh api repos/{owner}/{repo}/issues/<N>`
+and `.../issues/<N>/comments`). The acceptance criteria are, in order of
+preference: a section headed "Acceptance criteria" (or similar), a task list
+(`- [ ]` items) in the issue body, or failing both, the expected behaviour as
+the description and comments state it. Correctness lists which criteria it
+derived, so the user can see if it read them wrong.
+
+If nothing resolves, ask once: "I couldn't find a linked issue. Paste what the
+change should do, or should Correctness skip checking it against requirements?"
+Take whatever the answer is and move on; never block on it.
+
+## Step 6: Build the review worktree and run the reviewers
+
+Before spawning anyone, create the review worktree as described in
+`references/verification.md` ("Setting up"). It holds the code under review as
+a temporary commit, so that every test run, repro file and mutation happens
+there and the user's own working tree, index and branches are never touched.
+If the worktree can't be built or the project's tests can't run in it (no test
+setup, dependencies that can't be restored, the user said not to run anything),
+note why: reproduction and the mediator's test checks are then off, and the
+report says so.
+
+Spawn the selected reviewers **in parallel**, each with a fresh context. Each
+gets:
+
+- the filtered diff and the list of dropped files;
+- the house-standards summary;
+- its own prompt, the shared rules and the schema from `references/reviewers.md`;
+- the absolute path of the review worktree (read-only for everyone except
+  Correctness's `review-repro` files);
+- Correctness also gets the issue and its criteria (or the instruction to skip
+  them) and the reproduction instructions, or the reason reproduction is off;
+- for a re-review, the material from Step 2.
+
+Wait for all of them.
+
+## Step 7: Run the mediator
+
+Spawn the mediator with all the reviewers' findings, the diff, the house
+standards, the base and head commits, the worktree path and, for a re-review,
+the previous findings. Its instructions are in `references/mediator.md`.
+
+## Step 8: Clean up, save, present
+
+1. Remove the review worktree as described in `references/verification.md`
+   ("Cleaning up"), even if the mediator failed. Confirm with
+   `git worktree list` that it's gone and with `git status` that the user's tree
+   looks as it did before; if anything differs, tell the user rather than
+   reverting it.
+2. Save the mediator's report to
+   `$(git rev-parse --git-common-dir)/adversarial-review/<branch>/<UTC timestamp>.md`
+   (use `detached` or the PR number as the branch part when there is no branch),
+   with a first line recording the base and head commits. It lives inside
+   `.git`, so it is never committed.
+3. Show the report to the user exactly as the mediator wrote it. Don't
+   summarise or soften it.
+
+## Step 9: Optional follow-ups
+
+Only when asked, either by a flag or by the user after reading the report.
+
+**`--fix`:** apply the suggested fixes for every Blocker and Should-fix, in the
+user's working tree, one finding at a time. For each one that has a repro test
+in the report, add that test to the project's tests first (it becomes the
+regression test), then fix, then run it. Skip any fix that needs a decision
+only the user can make, and list it. Finish by running the tests that cover the
+changed files. Don't commit. Report what was fixed, what was skipped and the
+test results.
+
+**`--comment`:** turn the findings into one PR review, posted with
+`gh api repos/{owner}/{repo}/pulls/<N>/reviews -X POST`, with `event=COMMENT`
+(never `APPROVE` or `REQUEST_CHANGES` unless the user asks), the report's
+Summary as the body, and one inline comment per finding on its file and line
+(findings on lines outside the diff go into the body). Show the user what will
+be posted and wait for their go-ahead before posting.
+
+## Severity and priority, in brief
+
+- **Blocker:** must be fixed before merging.
+- **Should-fix:** doesn't block the merge, but should be dealt with soon.
+- **Nice-to-have:** a real improvement with little at stake.
+
+Priority, highest first: exploitable security issues and catastrophic
+performance; correctness, including unintended breaking changes and weakened
+tests; test adequacy; readability and maintainability; adherence to patterns.
+The mediator applies this in full (`references/mediator.md`); you need it only
+to judge risk in Step 4.

@@ -1,0 +1,3 @@
+config: Fall back to defaults when config is missing
+
+Local development no longer needs a config file.

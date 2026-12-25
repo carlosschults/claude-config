@@ -1,0 +1,3 @@
+events: Use camelCase in event JSON
+
+The new dashboard expects camelCase property names.

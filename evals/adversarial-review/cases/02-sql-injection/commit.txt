@@ -1,0 +1,4 @@
+users: Add search by name
+
+Added a search endpoint so the admin screen can look users up by part
+of their name.

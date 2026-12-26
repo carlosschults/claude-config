@@ -1,0 +1,1 @@
+text: Share slug conversion between helpers

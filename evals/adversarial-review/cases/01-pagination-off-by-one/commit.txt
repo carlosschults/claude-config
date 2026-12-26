@@ -1,0 +1,5 @@
+paging: Add page_count helper
+
+Added page_count so the listing page can render its page links.
+
+Closes #1

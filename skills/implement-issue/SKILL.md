@@ -62,9 +62,10 @@ Load the implement-work skill and follow it from its Step 1, with:
   referencing the sub-issue's number);
 - the branch name from Step 3, or the existing branch from Step 2.
 
-Commit messages reference the issue as `#N` (a trailer such as `Related: #N`).
-The PR, not the commits, closes the issue: open-pr puts `Closes #N` in its
-description, so the issue closes when the PR is merged.
+When committing, tell the commit-message skill that the PR will close #N, so
+it references the issue as `Related: #N` instead of closing it from a commit.
+The PR does the closing: open-pr puts `Closes #N` in its description, so the
+issue closes when the PR is merged.
 
 ## When it's done
 

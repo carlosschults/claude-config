@@ -14,3 +14,6 @@ Desktop.ini
 # Python
 __pycache__/
 .pytest_cache/
+
+# Skills packaging
+*.zip

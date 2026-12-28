@@ -186,8 +186,10 @@ Correctness, Security, Tests and the mediator.
 
 ## Step 5: Find the issue behind the change (for Correctness)
 
-Correctness checks the change against what it was supposed to do. Look for a
-GitHub issue, stopping at the first that resolves:
+Correctness checks the change against what it was supposed to do. If the
+caller gave you the requirements (implement-work passes the approved plan's
+goal, acceptance criteria, decisions and scope), use those and skip the lookup
+below. Otherwise look for a GitHub issue, stopping at the first that resolves:
 
 1. The PR description: closing keywords (`Closes #12`, `Fixes owner/repo#12`)
    or a plain issue link.

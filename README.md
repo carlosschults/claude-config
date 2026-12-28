@@ -8,8 +8,13 @@ Personal Claude Code configuration: custom skills and install scripts.
 claude-config/
 ├── skills/
 │   ├── adversarial-review/  # Multi-agent code review with test verification
+│   ├── commit-message/      # Scoped Commits format
 │   ├── dotnet-unit-tests/   # C#/.NET unit test conventions
-│   └── commit-message/      # Scoped Commits format
+│   ├── implement-issue/     # Implement a GitHub issue's plan
+│   ├── implement-work/      # Implement an approved plan
+│   ├── open-pr/             # Open a PR and see it through CI and review
+│   ├── plan-issue/          # Plan a GitHub issue
+│   └── plan-work/           # Plan work that has no issue
 ├── evals/
 │   └── adversarial-review/  # Planted-bug cases for checking the review skill
 ├── install.ps1              # Install script (PowerShell / Windows)
@@ -28,6 +33,23 @@ name (e.g. `skills/commit-message/` → `/commit-message`).
 | [`adversarial-review`](skills/adversarial-review/SKILL.md) | Code review by independent reviewer subagents, with claims checked by running tests in a throwaway worktree, and a mediator that writes one severity-ranked report. |
 | [`commit-message`](skills/commit-message/SKILL.md) | Commit messages in the Scoped Commits format. |
 | [`dotnet-unit-tests`](skills/dotnet-unit-tests/SKILL.md) | Conventions for C#/.NET unit tests. |
+| [`plan-work`](skills/plan-work/SKILL.md) | Plan work without an issue: interview, write the plan, then open an issue, commit it, or implement it. |
+| [`plan-issue`](skills/plan-issue/SKILL.md) | Plan a GitHub issue and post the approved plan to it, with optional sub-issues. |
+| [`implement-work`](skills/implement-work/SKILL.md) | Implement an approved plan: branch, implement, verify, review, commit, hand off to `open-pr`. |
+| [`implement-issue`](skills/implement-issue/SKILL.md) | Load an issue's plan and implement it through `implement-work`. |
+| [`open-pr`](skills/open-pr/SKILL.md) | Push, open the PR, fix CI, handle Copilot's review, and report when it's ready. |
+
+The planning and implementation skills are one workflow:
+
+```
+plan-work ──┬─ open an issue ──> implement-issue ─┐
+            ├─ commit the plan ─> implement-work ─┤
+            └─ implement now ──> implement-work ──┤
+plan-issue ────────────────────> implement-issue ─┴─> adversarial-review ─> open-pr
+```
+
+`plan-issue` and `implement-issue` load `plan-work` and `implement-work` for the
+shared steps, so install them together (the install scripts copy every skill).
 
 `evals/` holds test cases for skills; it isn't installed. See
 [`evals/adversarial-review/README.md`](evals/adversarial-review/README.md).

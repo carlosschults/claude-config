@@ -78,14 +78,31 @@ scope: Description (AB1234)
   if the branch name has no ticket prefix and no ticket was provided
 - If no ticket can be determined, omit the trailer entirely
 
+### GitHub issues
+- Write a GitHub issue as `#42`, never as a bare `42`: in the trailer
+  (`Closes: #42`) and in the summary when there's no body
+  (`export: Add CSV export (#42)`). GitHub links `#42` to the issue, and
+  `Closes`/`Fixes` followed by `#42` close it once the commit reaches the
+  default branch. A bare number does neither.
+- When the commit is part of a pull request that closes the issue (the PR
+  description says `Closes #42`), use `Related: #42`: the PR does the
+  closing. Use `Closes: #42` or `Fixes: #42` only when the commit itself is
+  the whole fix and nothing else will close the issue.
+- An issue in another repository is written `owner/repo#42`.
+
 ## Behavior
 
 - If no diff is provided, run `git diff --staged` to get the staged changes.
   If that returns nothing, fall back to `git diff HEAD`.
 - Run `git branch --show-current` to get the current branch name. If the
   branch name starts with a ticket number (e.g. `AB1234-implement-the-thing`),
-  extract it and use it as the ticket reference. This takes priority over any
-  manually provided ticket number.
+  extract it and use it as the ticket reference. If it starts with a plain
+  number, optionally after a prefix and a slash (`42-add-export`,
+  `feature/42-add-export`), it's GitHub issue `#42`. The branch takes
+  priority over a ticket number mentioned in passing, with two exceptions: an
+  issue that a calling skill names explicitly for this commit (for example
+  implement-issue naming sub-issue `#43` on branch `42-...`) wins, and a caller
+  that says there is no issue means no reference at all.
 - Read the full diff carefully before writing anything
 - If the scope isn't clear from the diff, ask one focused question
 - **If the diff shows *what* changed but not *why*** — the underlying
@@ -128,6 +145,17 @@ business logic. Extracted all invoice entity conversions into a
 standalone mapper, reducing the service to orchestration only.
 
 Related: AB1044
+```
+
+**Part of a PR that closes a GitHub issue:**
+```
+export: Add CSV export for orders
+
+Customers asked to download their order history. Added a CSV export
+endpoint that streams rows instead of building the file in memory, so
+large histories don't exhaust the server's memory.
+
+Related: #42
 ```
 
 **CI/infra change, no body — ticket in summary:**

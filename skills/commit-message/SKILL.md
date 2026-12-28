@@ -99,7 +99,10 @@ scope: Description (AB1234)
   extract it and use it as the ticket reference. If it starts with a plain
   number, optionally after a prefix and a slash (`42-add-export`,
   `feature/42-add-export`), it's GitHub issue `#42`. The branch takes
-  priority over any manually provided ticket number.
+  priority over a ticket number mentioned in passing, with two exceptions: an
+  issue that a calling skill names explicitly for this commit (for example
+  implement-issue naming sub-issue `#43` on branch `42-...`) wins, and a caller
+  that says there is no issue means no reference at all.
 - Read the full diff carefully before writing anything
 - If the scope isn't clear from the diff, ask one focused question
 - **If the diff shows *what* changed but not *why*** — the underlying

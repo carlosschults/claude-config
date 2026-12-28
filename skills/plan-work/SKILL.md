@@ -128,9 +128,13 @@ Once it's approved, ask one question with these options:
 - Body: the Goal and Acceptance criteria as a short summary, a horizontal rule
   (`---`), then the whole plan. implement-issue finds the plan by its
   `# Implementation plan` heading, in the body or in comments.
-- Create it with `gh issue create --title "<title>" --body-file <file>`, with
-  the body written to a temporary file first. Read it back (`gh issue view`)
-  and check the plan rendered.
+- Check the text for anything that mustn't be public (tokens, connection
+  strings, internal hostnames, personal data). Then create it with
+  `gh issue create --title '<title>' --body-file <file>`, with the body written
+  to a temporary file first. Use single quotes for the title, never double
+  quotes: titles often contain backticks or `$`, which the shell would expand
+  (in PowerShell double any single quote inside; in bash write `'\''`). Read it
+  back (`gh issue view`) and check the plan rendered.
 - If the plan has subtasks, offer to create them as sub-issues, as described
   in plan-issue's Step 5.
 - Give the user the issue link, then ask whether to start implementing it now.
@@ -139,8 +143,9 @@ Once it's approved, ask one question with these options:
 ### Commit it
 
 - The working tree must be clean; if it isn't, ask what to do first.
-- Create a branch named after the plan (`<short-slug>`, lowercase, hyphens)
-  from an up-to-date default branch. That is the branch implement-work will
+- Create a branch named after the plan (`<short-slug>`, lowercase, hyphens,
+  not starting with a digit: `page-404`, not `404-page`, because other skills
+  read a leading number as an issue) from an up-to-date default branch. That is the branch implement-work will
   use later, so the plan ships with the code it describes.
 - Save the plan to `docs/plans/<YYYY-MM-DD>-<short-slug>.md` (or the
   repository's existing place for such documents, if it has one) and commit

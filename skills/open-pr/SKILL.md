@@ -86,10 +86,25 @@ gh pr create --base <default> --head <branch> --title '<title>' --body-file <fil
 ```
 
 Titles and bodies come from issue and plan text, which often contains
-backticks and `$`. Always pass bodies with `--body-file` (write the text to a
-temporary file first), and pass titles in single quotes, which neither bash nor
-PowerShell expands (double any single quote inside in PowerShell; write `'\''`
-for one in bash). Never put such text inside double quotes.
+backticks, `$` and quotes, and the shell would expand or break on them.
+
+- **Bodies:** always write them to a temporary file and pass `--body-file`.
+- **Titles in bash:** single quotes, with each `'` inside written as `'\''`.
+- **Titles in PowerShell:** a verbatim here-string, which expands nothing and
+  needs no escaping, even for typographic quotes like `’` (plain single quotes
+  don't work for those, because PowerShell treats them as quote characters
+  too). The closing `'@` must start its own line:
+
+  ```powershell
+  $title = @'
+  <title>
+  '@
+  gh pr create --base <default> --head <branch> --title $title --body-file <file>
+  ```
+
+  Windows PowerShell 5.1 also strips `"` from arguments to native programs:
+  rephrase a title that contains one.
+- Never put such text inside double quotes.
 
 Before posting, read the description once more for anything that mustn't be
 public: tokens, keys, connection strings, internal hostnames, personal data.
@@ -97,12 +112,22 @@ Summarize command output instead of pasting it.
 
 ## Step 4: Watch CI
 
-Decide whether the repository has CI from the repository itself, not from the
-first look at the PR: workflows under `.github/workflows/` that run on
-`pull_request` or `push`, or runs listed by `gh run list --branch <branch>`.
-Checks take a little while to appear after a PR is opened or pushed to.
+Checks take a little while to appear after a PR is opened or pushed to, so
+don't decide from the first look at the PR. The repository has CI if any of
+these hold:
 
-- **No CI:** say so and go to Step 5.
+- GitHub Actions workflows under `.github/workflows/` that run on
+  `pull_request`, `pull_request_target` or `push`;
+- other CI configuration in the repository (`azure-pipelines.yml`,
+  `.circleci/`, `Jenkinsfile`, `appveyor.yml`, `.gitlab-ci.yml`, ...);
+- required status checks on the base branch
+  (`gh api repos/{owner}/{repo}/branches/<default>/protection/required_status_checks`,
+  which fails harmlessly when there are none);
+- `gh pr checks <PR>` shows any checks.
+
+- **No CI by those signals:** wait a minute, run `gh pr checks <PR>` once more
+  (external services can report without any file in the repository), and if
+  it still shows nothing, say there's no CI and go to Step 5.
 - **CI:** check `gh pr checks <PR>` every minute or so. If no checks have
   appeared after five minutes, tell the user CI didn't start and go on. Wait
   at most 30 minutes for the checks to finish; if some are still pending then,

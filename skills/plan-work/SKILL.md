@@ -130,11 +130,8 @@ Once it's approved, ask one question with these options:
   `# Implementation plan` heading, in the body or in comments.
 - Check the text for anything that mustn't be public (tokens, connection
   strings, internal hostnames, personal data). Then create it with
-  `gh issue create --title '<title>' --body-file <file>`, with the body written
-  to a temporary file first. Use single quotes for the title, never double
-  quotes: titles often contain backticks or `$`, which the shell would expand
-  (in PowerShell double any single quote inside; in bash write `'\''`). Read it
-  back (`gh issue view`) and check the plan rendered.
+  `gh issue create`, passing the title and body as "Passing text to gh" below
+  says. Read it back (`gh issue view`) and check the plan rendered.
 - If the plan has subtasks, offer to create them as sub-issues, as described
   in plan-issue's Step 5.
 - Give the user the issue link, then ask whether to start implementing it now.
@@ -161,3 +158,26 @@ Use the implement-work skill with the plan as it stands in this conversation.
 
 Say that the plan only exists in this conversation, and offer once to save it
 to a file outside the repository so it isn't lost.
+
+## Passing text to gh
+
+Titles and bodies come from issue and plan text, which often contains
+backticks, `$` and quotes, and the shell would expand or break on them.
+
+- **Bodies:** always write them to a temporary file and pass `--body-file`.
+- **Titles in bash:** single quotes, with each `'` inside written as `'\''`.
+- **Titles in PowerShell:** a verbatim here-string, which expands nothing and
+  needs no escaping, even for typographic quotes like `’` (plain single quotes
+  don't work for those, because PowerShell treats them as quote characters
+  too). The closing `'@` must start its own line:
+
+  ```powershell
+  $title = @'
+  <title>
+  '@
+  gh issue create --title $title --body-file <file>
+  ```
+
+  Windows PowerShell 5.1 also strips `"` from arguments to native programs:
+  rephrase a title that contains one.
+- Never put such text inside double quotes.

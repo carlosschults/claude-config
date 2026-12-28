@@ -100,11 +100,19 @@ hand-off.
   base. If the full suite is slow, run the tests covering the files the plan
   lists.
 - **Resumed branch:** the branch already holds earlier work, so it can't be the
-  baseline. Skip the upfront run. When Step 6 finds a failing test, check that
-  test on the base in a temporary worktree outside the repository
-  (`git worktree add --detach <temp dir> origin/<default>`, run only that test
-  there, then `git worktree remove --force <temp dir>`). It fails there too →
-  pre-existing. It passes there → it's yours.
+  baseline. Skip the upfront run.
+
+**Any failure the baseline doesn't cover** (every failure on a resumed branch,
+and failures outside the subset on a new one) is checked against the base,
+all at once:
+
+1. Collect the failing tests from a Step 6 run.
+2. Create one base worktree outside the repository
+   (`git worktree add --detach <temp dir> origin/<default>`), restore and build
+   it once, and run just those tests there.
+3. Fails there too → pre-existing. Passes there → it's yours.
+4. Keep the worktree for later checks in Step 6 and Step 7, and remove it at
+   the end of Step 7 (`git worktree remove --force <temp dir>`).
 
 ## Step 5: Implement
 
@@ -160,8 +168,9 @@ repository (CI workflows first, then `package.json` scripts, `Makefile`,
 2. **Static checks:** formatters, linters, analyzers, type checking, whatever CI
    runs.
 3. **Tests:** the tests covering the change first, then the full suite if it
-   runs in reasonable time. Compare failures with the baseline: only new ones
-   are yours.
+   runs in reasonable time. Compare failures with the baseline, and check any
+   failure it doesn't cover against the base as Step 4 describes: only new
+   ones are yours.
 4. **Containers:** if the repository runs tests or services with Docker
    Compose or similar, run them locally.
 5. **APIs:** call the changed endpoints against a local instance, with the

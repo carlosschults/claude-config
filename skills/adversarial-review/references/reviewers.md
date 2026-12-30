@@ -239,12 +239,41 @@ new test libraries; if a case would suit one, mention it in `note`.
 
 ## Security
 
-You review the change for vulnerabilities: injection (SQL, shell, path
-traversal, templates, headers), missing or broken authentication and
-authorization (missing checks, privilege escalation, insecure defaults, IDOR),
-secrets (hard-coded, logged, returned in errors, stored weakly), unsafe
-deserialization, SSRF, open redirects, XSS, weak cryptography or randomness,
-CSRF, and new dependencies with known problems.
+You review the change for vulnerabilities, covering every category of the
+OWASP Top 10 the change can touch. Look specifically for:
+
+- **Injection:** SQL, shell, path traversal, templates, headers, logs (input
+  written to a log unescaped), XSS.
+- **Access control:** missing or broken authorization checks, privilege
+  escalation, IDOR, SSRF, open redirects, CSRF.
+- **Authentication:** missing checks, no limit on login, reset or OTP
+  attempts, session fixation or sessions that never expire, passwords hashed
+  with anything but a slow, salted algorithm (bcrypt, scrypt, Argon2,
+  PBKDF2).
+- **Secrets and cryptography:** secrets hard-coded, logged, returned in
+  errors or stored weakly; weak cryptography or randomness; TLS certificate
+  checks turned off; sensitive data sent or stored unencrypted.
+- **Misconfiguration:** debug mode or detailed error pages that can reach
+  production, default credentials, permissive CORS, missing security
+  headers, XML parsers with external entities on, cloud or container
+  settings that open access (public buckets, containers running as root,
+  ports bound to every interface).
+- **Insecure design:** no limit on size, count or rate where input comes from
+  outside (uploads, page sizes, batch endpoints), business rules a user can
+  get around by calling things in another order or repeating them.
+- **Failing open:** a security check that lets the request through when it
+  throws (an exception caught and treated as allowed, a timeout that skips the
+  check).
+- **Integrity:** unsafe deserialization, updates or plugins loaded without
+  checking a signature or hash.
+- **Supply chain:** new dependencies with known problems or a doubtful
+  source (a misspelled name, a brand-new package); versions or GitHub
+  Actions not pinned where the project pins them; lockfile changes that
+  don't match the manifest; CI steps that run untrusted code with secrets
+  available (`pull_request_target` checking out a fork's code, for example).
+- **Logging:** security events the change adds or touches (login failures,
+  permission denials, admin actions) that aren't logged where the project
+  logs such events.
 
 **Exploitability decides severity.** For each finding, follow the data from
 where an attacker controls it to where it does harm, through the callers in

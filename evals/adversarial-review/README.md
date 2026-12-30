@@ -21,6 +21,7 @@ They live outside `skills/` so the install scripts don't copy them into
 | `07-breaking-field-rename` | JSON field renamed; an unchanged reader still uses the old name | Compatibility |
 | `08-clean-refactor` | Nothing: a refactor with tests | False positives |
 | `09-scope-creep` | Sort order reversed against the issue's "Out of scope", and an unrequested `limit`; comes with an issue | Correctness (not asked for), weakened tests |
+| `10-fail-open` | A permission check that grants access when the lookup throws, with a test that locks it in | Security (failing open), Tests |
 
 Each case's `expected.md` lists what a good review must find, at what minimum
 severity, and what it should not raise.

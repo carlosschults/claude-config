@@ -174,7 +174,9 @@ Reviewers for a full review:
 tokens or credentials, cryptography or randomness used for security, parsing or
 deserializing input, building SQL or other queries, shell commands, file paths
 or uploads, outbound network calls (SSRF), HTML/template rendering, CORS or
-security headers, and dependency changes.
+security headers, rate or size limits, logging of security events,
+dependency and lockfile changes, CI/CD workflows, Dockerfiles and
+infrastructure-as-code.
 
 **Contracts (Compatibility):** public or exported API of a library, HTTP routes
 and their request/response shapes, OpenAPI/protobuf/GraphQL schemas,

@@ -1,0 +1,3 @@
+access: Keep reading documents when the permission service times out
+
+Readers saw errors whenever the permission service was slow.

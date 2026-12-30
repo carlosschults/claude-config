@@ -1,0 +1,4 @@
+billing: Add total_with_tax
+
+Invoices need the total including tax. Also stop CI failing on the flaky
+runner while we look into it.

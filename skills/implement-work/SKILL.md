@@ -31,7 +31,9 @@ open the PR, unless the user says to stop earlier.
 - Never commit or push to the default branch. Never force-push. Never merge.
 - Never weaken a test to get green: no deleting, skipping or loosening tests,
   and no changing expected values to match new output, unless the plan calls
-  for the behaviour change. Then the commit message says why the test changed.
+  for the behaviour change. The same goes for the CI and build configuration:
+  no test filters that leave tests out, no `continue-on-error` or `|| true` on
+  a test step, no lowered coverage thresholds, no added retries. Then the commit message says why the test changed.
 - Never point anything at a shared environment: no staging or production
   services or databases, no migrations against anything but a local or
   containerized database, no real calls with side effects (email, payments,
@@ -133,8 +135,17 @@ work through them in order:
 
 - **Bugs first get a test.** When a step fixes a bug, first write the test that
   reproduces it, run it and see it fail for the expected reason, then fix.
-- **Tests come with the code**, as the plan's test plan says, in the
+- **Tests come with the code, one behaviour at a time:** write the test for
+  one behaviour, see it fail, write the code that passes it, then move to the
+  next. Not all the tests first and then all the code: tests written ahead
+  check what you imagine the code will do. Follow the plan's test plan and the
   project's own test style (for C#, also the dotnet-unit-tests skill).
+- **Tests that can fail:** expected values come from somewhere independent of
+  the code (a literal, a worked example, the spec), never computed the way the
+  code computes them. A mock behaves the way the real dependency does: take
+  its responses from the real type, its documentation or a recorded response.
+  Check results through the public interface, not by reaching around it to
+  the database or private state.
 - **Commit per step**, or per logical unit when steps are tiny, using the
   commit-message skill. With subtasks, prefer at least one commit per subtask.
   For an issue, the commit references `#N`; for plain work, tell

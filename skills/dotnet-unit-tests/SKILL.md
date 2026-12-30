@@ -77,6 +77,30 @@ This is the main defense against blast-radius problems: if the SUT's constructor
 - **Decimal comparisons** are exact with `ShouldBe` and need no special handling — fine to use directly, as in the discount example above.
 - **Double/float comparisons** should use a tolerance rather than exact equality, since binary floating-point arithmetic can introduce small representation errors: `result.ShouldBe(expected, tolerance: 0.0001)`. If the SUT works in `decimal` throughout (typical for money/discount-style domains), this usually won't come up.
 
+## Tests that can fail
+
+A test is only worth having if it fails when the behaviour breaks.
+
+- **Independent expected values.** Take the expected value from a literal, a
+  worked example or the spec. Never compute it the way the code does
+  (`items.Sum(i => i.Price)` as the expected total of a method that sums
+  prices): such a test passes by construction.
+- **Mocks that tell the truth.** Set up a mock only with responses the real
+  dependency can give: return types, nulls, exceptions and edge cases as the
+  real implementation, its documentation or a recorded response shows them.
+  A mock that returns what the real thing never would makes the test pass
+  against behaviour that doesn't exist.
+- **Through the public interface.** Check results through the SUT's public
+  members, not by reading private fields through reflection, querying the
+  database behind it or inspecting log output, unless that output is the
+  behaviour under test.
+- **Specific exceptions.** Assert the exception type the code throws
+  (`Should.Throw<ArgumentOutOfRangeException>(...)`), and its message or
+  parameter name when that matters, never `Should.Throw<Exception>`.
+- **Assertions that run.** No assertions inside a loop over a collection that
+  may be empty (assert the count first), and every async call awaited, so the
+  assertion runs before the test ends.
+
 ## Mocking
 
 - Prefer **state-based verification** over interaction-based verification. Assert on what the SUT returns or on the observable state of a real collaborator, rather than checking that a method was called.

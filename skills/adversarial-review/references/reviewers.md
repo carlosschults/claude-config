@@ -207,11 +207,28 @@ skill you were given, then general practice.
 Check:
 
 - **Do the tests test the change?** Would each new or changed test fail if the
-  behaviour it claims to cover broke? Look for assertions that can't fail
-  (comparing a value with itself, asserting on the mock's own setup), tests
-  that only check a mock was called when there is a result or state to check,
-  tests that exercise a different path from the one changed, and missing
-  assertions altogether.
+  behaviour it claims to cover broke? Look for:
+  - assertions that can't fail: comparing a value with itself, asserting on
+    the mock's own setup, `Assert.True(true)`;
+  - **tautological** expected values, computed the way the code computes them
+    (the expected total summed with the same loop), where a known literal, a
+    worked example or the spec should be;
+  - assertions that never run: inside a loop over a collection that may be
+    empty, after an early `return`, inside a `try` that catches the
+    assertion's own failure, or in async code that isn't awaited;
+  - exception tests that accept any exception (`ShouldThrow<Exception>`,
+    `pytest.raises(Exception)`, `toThrow()` with nothing after it) where the
+    code throws a specific one;
+  - **mock drift:** a mock that returns, throws or accepts what the real
+    dependency never would, so the test passes against behaviour that doesn't
+    exist. Check the mock against the real type, its documentation or a
+    recorded response;
+  - **side channels:** checking the result by reaching around the interface
+    (querying the database, reading a private field, inspecting a log line)
+    when the interface itself can show it;
+  - tests that only check a mock was called when there is a result or state
+    to check, tests that exercise a different path from the one changed, and
+    missing assertions altogether.
 - **Too tight or too loose:** assertions that lock in incidental details
   (unrelated fields, ordering that doesn't matter, exact messages) so unrelated
   changes will break them; or assertions so loose (`is not null`, "no
@@ -219,11 +236,17 @@ Check:
 - **Flakiness:** the real clock, `sleep`/`Task.Delay` used to wait for
   something, unseeded randomness, dependence on test order, shared static or
   global state, real network or file system, culture or time zone assumptions.
-- **Weakened tests.** Treat as serious: assertions removed or relaxed, tests
-  deleted, skipped (`[Skip]`, `@pytest.mark.skip`, `xit`, `.skip`) or focused
-  (`.only`), tolerances widened, expected values changed to match new output,
-  snapshots updated in bulk. Check the commit messages and PR description for a
-  stated reason. With no reason, it's a `weakened_test` finding.
+- **Weakened tests.** Treat as serious: assertions removed, relaxed or
+  commented out, tests deleted, commented out, skipped (`[Skip]`,
+  `@pytest.mark.skip`, `xit`, `.skip`) or focused (`.only`), tolerances
+  widened, timeouts raised, expected values changed to match new output,
+  snapshots updated in bulk, tests moved into a category that CI excludes, or
+  retries added to a test that fails now and then. Check the CI and build
+  configuration too: a test filter that now leaves tests out,
+  `continue-on-error`, `|| true` or `allow_failure` on a test step, a coverage
+  or quality threshold lowered, a required check removed. Check the commit
+  messages and PR description for a stated reason. With no reason, it's a
+  `weakened_test` finding.
 - **What's missing:** for each behaviour the change adds or alters with no
   test, propose the test: its name in the project's style, the setup, the
   action and what it asserts. Put the proposals in `fix`. Be concrete enough

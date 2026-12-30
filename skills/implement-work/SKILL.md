@@ -62,6 +62,10 @@ git diff --stat <plan commit> origin/<default> -- <files from the plan>
   does part of the work) → stop and tell the user what changed and which steps
   it affects. Ask whether to adjust the plan or re-plan.
 
+A plan "Written for a new repository" has nothing to compare against: carry
+on. If there's no repository yet, stop and ask the user to create one (an
+empty repository with a README is enough).
+
 If the plan has no "Written against" line, or the commit isn't in this clone
 (`git cat-file -e <plan commit>` fails: it was never pushed, was rebased away,
 or the plan was written elsewhere), say so. Then compare by date instead
@@ -105,6 +109,8 @@ hand-off.
   explains how to find the commands); the branch is still identical to the
   base. If the full suite is slow, run the tests covering the files the plan
   lists.
+- **New repository:** nothing to build or test yet. Skip the baseline and
+  say so in the hand-off.
 - **Resumed branch:** the branch already holds earlier work, so it can't be the
   baseline. Skip the upfront run.
 
@@ -135,9 +141,11 @@ work through them in order:
   commit-message there is no issue, so it doesn't read one from the branch. If
   the plan is a committed file, tick its step boxes in the same commit, so a
   resumed run can see progress.
-- **Glossary:** if the plan's Terms section says to add or create, update
-  `GLOSSARY.md` in the first commit, in the format the section uses, so the
-  code that follows can use the terms. Use its terms for names in the code.
+- **Glossary and architecture:** if the plan's Terms section says to add or
+  create, update `GLOSSARY.md` in the first commit, in the format the section
+  uses, so the code that follows can use the terms. Use its terms for names in
+  the code. If the plan has an Architecture section, write it to
+  `docs/architecture.md` in that same commit.
 - **Stay in scope:** no unrelated refactors, no drive-by renames, no new
   dependencies without asking, no public API, schema or configuration changes
   the plan doesn't list.

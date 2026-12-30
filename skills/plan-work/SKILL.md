@@ -1,6 +1,6 @@
 ---
 name: plan-work
-description: Plan a piece of work with the user before any code is written, when there is no GitHub issue for it. Use when the user says "let me plan this", "plan this work", "help me plan X", or describes a change and wants to think it through first. Reads the repository, checks the request's terms and claims against the code, interviews the user area by area (behaviour, domain terms, UI, architecture, CI and the rest) until every decision is settled, writes an implementation plan, and once it is approved asks what to do with it: open a GitHub issue, commit it to the repository, or start implementing it with implement-work. For work that already has a GitHub issue, use plan-issue. Writes no code.
+description: Plan a piece of work with the user before any code is written, when there is no GitHub issue for it. Use when the user says "let me plan this", "plan this work", "help me plan X", describes a change and wants to think it through first, or wants to plan a new app or project from scratch. Reads the repository, checks the request's terms and claims against the code, interviews the user area by area (behaviour, domain terms, UI, architecture, CI and the rest) until every decision is settled, writes an implementation plan, and once it is approved asks what to do with it: open a GitHub issue, commit it to the repository, or start implementing it with implement-work. For work that already has a GitHub issue, use plan-issue. Writes no code.
 ---
 
 # Plan work
@@ -21,6 +21,10 @@ vague line, ask what problem it solves before doing anything else; a plan
 built on a guessed goal is worse than no plan.
 
 ## Step 2: Study the repository
+
+**New project:** if there is no repository yet, it holds nothing but a
+README, licence or `.gitignore`, or the user says it's a new app, read
+`references/new-project.md` now. It changes Steps 2–4.
 
 Before asking anything, learn what the code can tell you, so that you only ask
 what it can't:
@@ -215,6 +219,9 @@ Rules for the content:
   was settled.
 - **To confirm** holds the questions that belong to someone else, from the
   interview. Leave it out when there are none.
+- **Architecture changes:** if a decision changes something
+  `docs/architecture.md` or an ADR records, a step updates it (or adds a new
+  ADR that replaces the old one), in the same branch as the code.
 - **Manual testing:** if there's nothing to test by hand (a refactor fully
   covered by tests, build or configuration changes), replace the section with
   one line saying why.

@@ -132,7 +132,20 @@ they're open.
 
 Stop when every affected area is settled and what's left are questions where
 your default is fine. List those defaults once, as assumptions the user can
-override. Then summarize what you agreed in a short list and get the user's
+override.
+
+**The user can end it sooner.** When they say it's enough ("we're done",
+"that's enough", "just write it"), stop asking at once. Fill every open
+decision with your default and list them as assumptions, marking the ones
+that are risky to get wrong (data, contracts, security), so the user can still
+change those in one reply. Then go to the closing question.
+
+**Closing question.** Before the summary, ask once whether there's anything
+specific the user wants included that hasn't come up: a constraint, a
+library, a pattern, a test, something to avoid. Work in what they add,
+asking follow-ups only when it conflicts with something already agreed.
+
+Then summarize what you agreed in a short list and get the user's
 confirmation before writing the plan.
 
 ## Step 4: Write the plan

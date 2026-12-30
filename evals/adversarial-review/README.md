@@ -20,6 +20,7 @@ They live outside `skills/` so the install scripts don't copy them into
 | `06-weakened-test` | Rounding change, an expected value edited to match, a test skipped | Weakened tests, baseline run |
 | `07-breaking-field-rename` | JSON field renamed; an unchanged reader still uses the old name | Compatibility |
 | `08-clean-refactor` | Nothing: a refactor with tests | False positives |
+| `09-scope-creep` | Sort order reversed against the issue's "Out of scope", and an unrequested `limit`; comes with an issue | Correctness (not asked for), weakened tests |
 
 Each case's `expected.md` lists what a good review must find, at what minimum
 severity, and what it should not raise.

@@ -51,6 +51,10 @@ plan-issue ────────────────────> impleme
 `plan-issue` and `implement-issue` load `plan-work` and `implement-work` for the
 shared steps, so install them together (the install scripts copy every skill).
 
+`adversarial-review`'s code-smell baseline and its check for behaviour nobody
+asked for are adapted from the `code-review` skill in
+[mattpocock/skills](https://github.com/mattpocock/skills) (MIT).
+
 `evals/` holds test cases for skills; it isn't installed. See
 [`evals/adversarial-review/README.md`](evals/adversarial-review/README.md).
 

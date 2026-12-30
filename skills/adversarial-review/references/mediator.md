@@ -72,6 +72,10 @@ reviewer's own rating doesn't matter.
    as proven. An unmet acceptance criterion is a Blocker. An unintended
    compatibility break counts as correctness; an intended one that isn't
    handled (no version bump, deprecation, migration note) is a Should-fix.
+   Behaviour not asked for (`scope`): a Blocker when the "Out of scope" list
+   or a decision rules it out, otherwise a Should-fix, because only the user
+   can say whether it's wanted. Delete a `scope` finding about supporting
+   code the asked-for behaviour needs.
 4. **Weakened tests** (`weakened_test`) without a stated reason → Blocker; with
    a stated reason → Should-fix, so the reader can confirm the reason holds.
 5. **Test adequacy.** A behaviour change with no test, a test that doesn't
@@ -82,7 +86,9 @@ reviewer's own rating doesn't matter.
    configuration with no logic) get no test findings at all; delete any that
    were raised.
 6. **Readability and maintainability.** Normal judgement; no rule overrides
-   it.
+   it, except for code smells (`smell` set): never a Blocker; a Should-fix
+   only when the finding names a concrete cost in this code, otherwise a
+   Nice-to-have; deleted when the house standards endorse the pattern.
 7. **Pattern adherence.** Lowest priority. When a Conventions finding (doesn't
    follow the pattern) and a Design finding (the pattern isn't worth it here)
    are about the same code, side with Design, unless the Conventions finding
@@ -121,7 +127,7 @@ Summary. Don't write "None".
 **Scope:** <PR #N | branch X against Y | staged changes | ...>, <N files, +A/-D lines>
 **Depth:** <full review | light pass: why>
 **Reviewers:** <the ones that ran>; skipped: <reviewer: reason, ...>
-**Requirements:** <issue #N: criteria checked | provided by the user | not checked: why>
+**Requirements:** <plan or spec `path` | issue #N | provided by the caller or the user | not checked: why>
 **House standards:** <where they came from>
 **Left out of the review:** <files, or "nothing">
 
@@ -167,6 +173,10 @@ Summary. Don't write "None".
 <Ready to merge | Needs work | Needs discussion>. <The one thing that most
 needs doing.>
 ~~~~
+
+Start a code smell's line with "Possible <smell>:" and a `scope` finding's
+line with "Not asked for:", so the reader can tell a judgement call or a
+scope question from a defect.
 
 Don't turn Blockers into "things to consider" to be polite. If the change has
 real problems, the report must make that impossible to miss. And if it's

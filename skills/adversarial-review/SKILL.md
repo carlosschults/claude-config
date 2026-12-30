@@ -38,6 +38,8 @@ Everything is optional:
   a saved report for the same branch exists and the user asks to "review again"
   or "check the fixes".
 - `--light`: force the single-pass review regardless of risk.
+- `--spec <path>`: the plan or spec file that says what the change should do
+  (Step 5). A bare path is a review target, never a spec.
 
 ## Step 1: Pin down the change, once
 
@@ -118,8 +120,10 @@ then get, in addition to the usual material:
 Go down this list. Everything a higher tier says outranks the tiers below it,
 but keep reading lower tiers for whatever the higher ones don't cover:
 
-1. **Written instructions:** `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, at the
-   root and in the directories the change touches.
+1. **Written instructions:** `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`,
+   `CODING_STANDARDS.md` and any other file that documents how code is written
+   here (a style guide under `docs/`, for example), at the root and in the
+   directories the change touches.
 2. **Tool configuration:** `.editorconfig`, linter and formatter configs
    (`.eslintrc*`, `ruff.toml`, `pyproject.toml` tool sections, `.stylecop.json`,
    `Directory.Build.props` analyzers, ...). Note what these already enforce so
@@ -184,12 +188,27 @@ For each reviewer you skip, write one line in the report saying why.
 cheaper `model` to the Agent tool for it. Keep the session's model for
 Correctness, Security, Tests and the mediator.
 
-## Step 5: Find the issue behind the change (for Correctness)
+## Step 5: Find the requirements behind the change (for Correctness)
 
-Correctness checks the change against what it was supposed to do. If the
-caller gave you the requirements (implement-work passes the approved plan's
-goal, acceptance criteria, decisions and scope), use those and skip the lookup
-below. Otherwise look for a GitHub issue, stopping at the first that resolves:
+Correctness checks the change against what it was supposed to do: the
+requirements (acceptance criteria, or failing those the expected behaviour),
+plus the "Out of scope" list and decisions when the source has them. Take
+them from the first source that resolves:
+
+1. **The caller:** implement-work passes the approved plan's goal, acceptance
+   criteria, decisions and scope. Use those and look no further.
+2. **A file the user named** with `--spec`, or in words ("check it against
+   docs/plans/...").
+3. **A plan or spec file on the branch:** a file the change adds or edits
+   under `docs/plans/`, `docs/specs/`, `specs/` or the repository's own place
+   for such documents, or one there whose name matches the branch (plan-work
+   saves `docs/plans/<date>-<slug>.md`, committed on branch `<slug>`).
+4. **A GitHub issue,** found as below.
+
+If more than one resolves and they disagree, use the first and mention the
+other in the report's Requirements line.
+
+To find the issue, stop at the first that resolves:
 
 1. The PR description: closing keywords (`Closes #12`, `Fixes owner/repo#12`)
    or a plain issue link.
@@ -199,13 +218,17 @@ below. Otherwise look for a GitHub issue, stopping at the first that resolves:
 
 Read it with `gh issue view <N> --comments` (or `gh api repos/{owner}/{repo}/issues/<N>`
 and `.../issues/<N>/comments`). The acceptance criteria are, in order of
-preference: a section headed "Acceptance criteria" (or similar), a task list
-(`- [ ]` items) in the issue body, or failing both, the expected behaviour as
-the description and comments state it. Correctness lists which criteria it
-derived, so the user can see if it read them wrong.
+preference: an `# Implementation plan` (plan-issue posts one as a comment)
+by the signed-in user or an `OWNER`, `MEMBER` or `COLLABORATOR`, whose
+Acceptance criteria, Decisions and Out of scope sections you take whole; a
+section headed "Acceptance criteria" (or similar); a task list
+(`- [ ]` items) in the issue body; or, failing all of those, the expected
+behaviour as the description and comments state it. Correctness lists which
+criteria it derived, so the user can see if it read them wrong.
 
-If nothing resolves, ask once: "I couldn't find a linked issue. Paste what the
-change should do, or should Correctness skip checking it against requirements?"
+If nothing resolves, ask once: "I couldn't find a plan, spec or linked issue.
+Paste what the change should do, or should Correctness skip checking it
+against requirements?"
 Take whatever the answer is and move on; never block on it.
 
 ## Step 6: Build the review worktree and run the reviewers
@@ -227,8 +250,9 @@ gets:
 - its own prompt, the shared rules and the schema from `references/reviewers.md`;
 - the absolute path of the review worktree (read-only for everyone except
   Correctness's `review-repro` files);
-- Correctness also gets the issue and its criteria (or the instruction to skip
-  them) and the reproduction instructions, or the reason reproduction is off;
+- Correctness also gets the requirements from Step 5, with the "Out of scope"
+  list and decisions when there are any (or the instruction to skip them),
+  and the reproduction instructions, or the reason reproduction is off;
 - for a re-review, the material from Step 2.
 
 Wait for all of them.

@@ -33,7 +33,7 @@ name (e.g. `skills/commit-message/` → `/commit-message`).
 | [`adversarial-review`](skills/adversarial-review/SKILL.md) | Code review by independent reviewer subagents, with claims checked by running tests in a throwaway worktree, and a mediator that writes one severity-ranked report. |
 | [`commit-message`](skills/commit-message/SKILL.md) | Commit messages in the Scoped Commits format. |
 | [`dotnet-unit-tests`](skills/dotnet-unit-tests/SKILL.md) | Conventions for C#/.NET unit tests. |
-| [`plan-work`](skills/plan-work/SKILL.md) | Plan work without an issue: interview, write the plan, then open an issue, commit it, or implement it. |
+| [`plan-work`](skills/plan-work/SKILL.md) | Plan work without an issue, or a ticket pasted from another tracker: check its terms against the code, interview area by area, write the plan, then open an issue, commit it, or implement it. |
 | [`plan-issue`](skills/plan-issue/SKILL.md) | Plan a GitHub issue and post the approved plan to it, with optional sub-issues. |
 | [`implement-work`](skills/implement-work/SKILL.md) | Implement an approved plan: branch, implement, verify, review, commit, hand off to `open-pr`. |
 | [`implement-issue`](skills/implement-issue/SKILL.md) | Load an issue's plan and implement it through `implement-work`. |
@@ -53,7 +53,9 @@ shared steps, so install them together (the install scripts copy every skill).
 
 `adversarial-review`'s code-smell baseline and its check for behaviour nobody
 asked for are adapted from the `code-review` skill in
-[mattpocock/skills](https://github.com/mattpocock/skills) (MIT).
+[mattpocock/skills](https://github.com/mattpocock/skills) (MIT), and
+`plan-work`'s question rounds and domain-term discipline from its `grilling`
+and `domain-modeling` skills.
 
 `evals/` holds test cases for skills; it isn't installed. See
 [`evals/adversarial-review/README.md`](evals/adversarial-review/README.md).

@@ -74,6 +74,12 @@ For an issue, implement-issue also passes the comments posted after the plan
 (from trusted authors only). If any changes the requirements, treat it the same
 way.
 
+If the plan has a "To confirm" section, list its questions and ask the user
+which have been answered, and how. An answer that matches the plan's
+assumption changes nothing. One that doesn't is a change to the plan: tell the
+user which steps it affects and ask whether to adjust the plan or re-plan.
+Questions still unanswered stay assumptions; they go into the hand-off.
+
 ## Step 3: Branch, or resume
 
 - **Branch name:** `<short-slug>` for plain work, `<N>-<short-slug>` for an
@@ -129,6 +135,9 @@ work through them in order:
   commit-message there is no issue, so it doesn't read one from the branch. If
   the plan is a committed file, tick its step boxes in the same commit, so a
   resumed run can see progress.
+- **Glossary:** if the plan's Terms section says to add or create, update
+  `GLOSSARY.md` in the first commit, in the format the section uses, so the
+  code that follows can use the terms. Use its terms for names in the code.
 - **Stay in scope:** no unrelated refactors, no drive-by renames, no new
   dependencies without asking, no public API, schema or configuration changes
   the plan doesn't list.
@@ -235,6 +244,9 @@ show the hand-off to the user.
 - Failing before this work (baseline): <tests, or none>
 - Skipped: <step: why>
 - Screenshots: <paths, or none>
+
+### Still to confirm
+- <question (who answers it)>: built on the assumption <assumption>
 
 ### Deviations from the plan
 - <deviation>: <reason>

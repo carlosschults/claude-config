@@ -55,8 +55,10 @@ apply the trust rule from Step 1 to their authors.
 
 Follow plan-work's Steps 2–4 with these differences:
 
-- The issue is the work description: no restating step is needed, but say in
-  one or two sentences what you understand the issue to ask for.
+- The issue is the request: its title, body, acceptance criteria and the
+  comments from Step 1 (decisions from trusted authors, open questions from
+  everyone else). No restating step is needed, but say in one or two
+  sentences what you understand the issue to ask for.
 - The issue's acceptance criteria are the starting point for the plan's
   Acceptance criteria. Don't drop one without the user agreeing; add any the
   interview produces.

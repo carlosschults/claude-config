@@ -63,7 +63,8 @@ are judgement calls, and a house standard that endorses the pattern wins:
   design is unclear.
 - **Duplicated Code:** the same logic shape in more than one hunk or file of
   the change, or a copy of something the codebase already has. Name both
-  places and the shared piece to extract or reuse.
+  places and the shared piece to extract or reuse. A test's expected value
+  that recomputes the code's formula is the Tests reviewer's, not a smell.
 
 ---
 

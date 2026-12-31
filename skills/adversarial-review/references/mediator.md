@@ -52,6 +52,11 @@ list every reviewer that raised it. Several reviewers finding the same thing
 independently raises your confidence in it; it doesn't by itself raise the
 severity.
 
+When the merged findings carry different categories, keep the most specific
+one: a `correctness`, `security` or `tests` finding wins over a smell. A test
+whose expected value recomputes the code's own formula is a `tests` finding (it
+passes by construction), not Duplicated Code.
+
 ## 4. Set the final severity
 
 Apply these rules in this order. Where a rule fixes the severity, the
@@ -127,7 +132,7 @@ Summary. Don't write "None".
 **Scope:** <PR #N | branch X against Y | staged changes | ...>, <N files, +A/-D lines>
 **Depth:** <full review | light pass: why>
 **Reviewers:** <the ones that ran>; skipped: <reviewer: reason, ...>
-**Requirements:** <plan or spec `path` | issue #N | provided by the caller or the user | not checked: why>
+**Requirements:** <plan or spec `path` | issue #N | issue #N, text provided by the user | provided by the caller or the user | not checked: why>
 **House standards:** <where they came from>
 **Left out of the review:** <files, or "nothing">
 

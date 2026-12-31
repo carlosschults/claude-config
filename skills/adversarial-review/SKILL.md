@@ -13,8 +13,11 @@ against the real code and the real test runs before anything reaches the user.
 The point of separate subagents is independence: a reviewer who has read the
 other reviewers' opinions stops disagreeing with them. So if the Agent/Task tool
 isn't available, don't simulate the reviewers one after another in your own
-context. Do one honest single-pass review covering all the lenses yourself, and
-say in the report that this is what happened.
+context. Do one honest single-pass review covering all the lenses yourself.
+Everything else stays: build the review worktree, run the mediator checks in
+`references/verification.md` yourself, and write the report in the format in
+`references/mediator.md`, with **Reviewers:** `single pass, no subagents
+available: <the lenses that applied>`.
 
 Reference files (read them when you reach the step that needs them):
 
@@ -54,8 +57,9 @@ Pick the diff in this order:
    have to match.
 3. **"This branch"** or similar: find the default branch
    (`git symbolic-ref --short refs/remotes/origin/HEAD`, or
-   `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and diff
-   from the merge base: `git diff <default>...HEAD`.
+   `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`; with no
+   remote, whichever of `main` and `master` exists locally, and ask if both or
+   neither do) and diff from the merge base: `git diff <default>...HEAD`.
 4. **Nothing specified:** look at `git status`.
    - Staged changes → `git diff --staged`.
    - Otherwise unstaged changes → `git diff`, plus any untracked files that
@@ -183,6 +187,9 @@ and their request/response shapes, OpenAPI/protobuf/GraphQL schemas,
 serialized types (DTOs, JSON property names, enum values that get stored or
 sent), database migrations and schema, message or event payloads, configuration
 keys and environment variables, CLI flags and exit codes, and feature flags.
+A change touches a contract when it renames, removes or changes one. Adding a
+new function, route or field breaks no existing caller, so on its own it
+doesn't bring in Compatibility.
 
 For each reviewer you skip, write one line in the report saying why.
 

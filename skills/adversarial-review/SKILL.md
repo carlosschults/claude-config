@@ -17,7 +17,8 @@ context. Do one honest single-pass review covering all the lenses yourself.
 Everything else stays: build the review worktree, run the mediator checks in
 `references/verification.md` yourself, and write the report in the format in
 `references/mediator.md`, with **Reviewers:** `single pass, no subagents
-available: <the lenses that applied>`.
+available: <the lenses that applied>`. In each finding, **raised by** names the
+lens that found it.
 
 Reference files (read them when you reach the step that needs them):
 
@@ -226,9 +227,10 @@ To find the issue, stop at the first that resolves:
 3. Commit messages on the branch: closing keywords or `#12`.
 
 Read it with `gh issue view <N> --comments` (or `gh api repos/{owner}/{repo}/issues/<N>`
-and `.../issues/<N>/comments`). The acceptance criteria are, in order of
-preference: an `# Implementation plan` (plan-issue posts one as a comment)
-by the signed-in user or an `OWNER`, `MEMBER` or `COLLABORATOR`, whose
+and `.../issues/<N>/comments`). If it can't be read (no remote, no `gh`, no
+access), ask the user to paste it, naming the number you found. The acceptance
+criteria are, in order of preference: an `# Implementation plan` (plan-issue
+posts one as a comment) by the signed-in user or an `OWNER`, `MEMBER` or `COLLABORATOR`, whose
 Acceptance criteria, Decisions and Out of scope sections you take whole; a
 section headed "Acceptance criteria" (or similar); a task list
 (`- [ ]` items) in the issue body; or, failing all of those, the expected

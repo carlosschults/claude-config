@@ -26,8 +26,9 @@ What the results do to findings:
   reviewer raised it.
 - A test the revert check shows doesn't depend on the change, a surviving
   mutation, or an important uncovered changed line: a `tests` finding, if the
-  Tests reviewer hasn't already raised the same thing (then merge them and mark
-  it verified).
+  Tests reviewer hasn't already raised the same thing (then merge them). Mark
+  it `verified: mutation` for a survivor and `verified: existing test` for the
+  revert check or coverage.
 
 If a check couldn't run, say which one and why. Never imply a check ran when it
 didn't.
@@ -129,7 +130,7 @@ Summary. Don't write "None".
 ~~~~markdown
 ## Review: <what the change does, in a few words>
 
-**Scope:** <PR #N | branch X against Y | staged changes | ...>, <N files, +A/-D lines>
+**Scope:** <PR #N | branch X against Y | staged changes | ...> (`<base>..<head>`), <N files, +A/-D lines>
 **Depth:** <full review | light pass: why>
 **Reviewers:** <the ones that ran>; skipped: <reviewer: reason, ...>
 **Requirements:** <plan or spec `path` | issue #N | issue #N, text provided by the user | provided by the caller or the user | not checked: why>
@@ -138,7 +139,7 @@ Summary. Don't write "None".
 
 ### Blockers
 - **`path/file.ext:42`**: <what is wrong>. <why it matters>. <how to fix it>.
-  *(raised by: <reviewers>; verified: reproduced | existing test | code-read)*
+  *(raised by: <reviewers>; verified: reproduced | existing test | mutation | code-read)*
   <details><summary>Repro test</summary>
 
   ```<language>
@@ -158,7 +159,7 @@ Summary. Don't write "None".
 | <criterion> | met / partly met / not met | `file:line` |
 
 ### Tests
-- **Repro tests:** <N run again, M held up | reproduction off: why>
+- **Repro tests:** <N run again, M held up; plus any that passed when written, whose claims were dropped | reproduction off: why>
 - **Existing tests:** <what ran and the result | not run: why>
 - **Already failing or flaky:** <tests that also fail at the base, or passed on a second run>
 - **Revert check:** <which tests depend on the change, which don't | not applicable | inconclusive: why>

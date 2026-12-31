@@ -171,8 +171,9 @@ unit test:
 
 1. Write all your repro tests at once, using the project's own test framework
    and conventions, in new files inside an existing test project in the review
-   worktree, under a directory or file name containing `review-repro`.
-   Never edit an existing file.
+   worktree, under a directory or file name containing `review-repro`, named
+   so the test runner still collects it (for pytest, `tests/review-repro/`
+   holding a `test_*.py` file). Never edit an existing file.
 2. Write each test to assert the *correct* behaviour, so the bug makes it fail.
 3. Run them in one command, filtered to your repro tests only (the commands are
    in the verification instructions you were given). Don't run the full suite.

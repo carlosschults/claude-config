@@ -94,7 +94,10 @@ Run the loop and check that it fails **with the user's symptom**, not a
 different failure nearby (wrong bug, wrong fix), and does so every run.
 
 Then shrink it: cut inputs, data, configuration, callers and steps **one at a
-time**, re-running after each cut, and keep only what the failure needs.
+time**, re-running after each cut, and keep only what the failure needs. Make
+the loop assert the symptom itself (this order lands in the wrong month, this
+call throws), not a value the cuts change (a total over all the data), so the
+same command still answers after each cut.
 **Done** when removing any remaining element makes the loop pass.
 
 ## Step 4: Hypothesise
@@ -118,9 +121,10 @@ One probe per prediction, **one variable at a time**, in rank order.
   plan), then bisect. Logs rarely find a slowdown.
 
 Record each hypothesis as confirmed or ruled out, with what showed it. **Done**
-when one is confirmed: changing what it names makes the loop pass, and putting
-it back makes it fail. If all are ruled out, return to Step 4 with what you
-learned.
+when one is confirmed: a throwaway change to what it names makes the loop
+pass, and undoing it makes it fail again. Undo it before going on: the real
+fix comes in Step 7, after its test. If all are ruled out, return to Step 4
+with what you learned.
 
 ## Step 6: Decide the fix
 
@@ -135,12 +139,18 @@ Write the diagnosis:
 **Ruled out:** <hypothesis>: <what showed it>, ...
 **Fix:** <what changes, and why that addresses the cause>
 **Regression test:** <the seam and what it asserts | no correct seam: why>
+**Also changes:** <other output or behaviour the fix changes, or "nothing else">
 ```
+
+**Also changes** matters most when it contradicts the report ("April looked
+fine", but the fix changes April too): the user needs to hear it.
 
 With `--stop-after=cause`, show it and stop. Otherwise:
 
 - **A fix within one area**, with no open design decision and no contract
-  change: show the diagnosis and carry on.
+  change: show the diagnosis and carry on. Making the code do what its
+  documentation already says isn't a contract change, even when the output
+  changes.
 - **A fix that needs a plan** (several areas, a contract or data change, a
   decision only the user can make): show the diagnosis and stop. Offer to post
   it as a comment on the issue, and to plan the fix with plan-issue (for an
@@ -160,6 +170,8 @@ finding about the design: write it in the diagnosis and the hand-off.
 3. Fix the cause, not the symptom.
 4. Run it and see it pass.
 5. Run the original loop from Step 2, unminimised, and see it pass.
+6. Commit the test and the fix with the commit-message skill, saying what the
+   cause was. The review in Step 9 reviews commits.
 
 ## Step 8: Clean up
 
@@ -176,8 +188,9 @@ Do implement-work's Steps 6 to 9 with the diagnosis in place of a plan:
   the baseline).
 - **Review:** give adversarial-review the diagnosis as the requirements: the
   symptom, the expected behaviour, and the cause.
-- **Commit** with the commit-message skill, saying what the cause was, so the
-  next person debugging learns it. For an issue, commits reference it as
-  implement-issue's Step 5 says, and the PR closes it.
+- **Commit** what's left with the commit-message skill. The commit messages
+  say what the cause was, so the next person debugging learns it. For an
+  issue, commits reference it as implement-issue's Step 5 says, and the PR
+  closes it.
 - **Hand off** to open-pr with the hand-off, with the diagnosis in place of
   "Acceptance criteria", and the issue number or an explicit "no issue".

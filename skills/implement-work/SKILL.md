@@ -47,7 +47,9 @@ open the PR, unless the user says to stop earlier.
   the changes.
 - Find the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`,
   or `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and
-  fetch it.
+  fetch it. With no remote, use whichever of `main` and `master` exists
+  locally (ask if both or neither do), skip the fetch, and read
+  `origin/<default>` in later steps as the local branch.
 
 ## Step 2: Check the plan is still current
 

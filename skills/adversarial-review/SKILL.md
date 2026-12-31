@@ -191,7 +191,9 @@ In the report, **Depth:** is `quick review: <why it qualifies, or --quick>`
 and **Reviewers:** is `quick review: <the lenses that applied>; skipped:
 <lens: reason>`. If the pass shows the change reaches further than it looked,
 or you can't settle whether a Blocker is real, say so in the report and offer
-a full review.
+a full review. Do the same when `--quick` forced a change the rules above would
+send to the full review (a risk area, a contract, money): name the reason in
+the Depth line and offer the full review in the Summary.
 
 **Full review** otherwise, or when the user passed `--full`, even for a
 one-line change. A one-character change to an authorization check deserves

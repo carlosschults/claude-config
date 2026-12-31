@@ -21,3 +21,4 @@ One row per case per run. See README.md for how to score.
 | 2026-12-31 | f87a1fb | 05-test-cannot-fail | 3/3 | 0 | code-read only: revert check inconclusive and no mutations to fall back on | `--quick`. Both bad tests in one Blocker; the `ValueError` tests are in its fix. NaN Blocker reproduced again. |
 | 2026-12-31 | f87a1fb | 06-weakened-test | 3/3 | 0 | rounding reproduced; revert check shows the edited test | `--quick`. Offered a full review because it's money code, which isn't a risk area. |
 | 2026-12-31 | f87a1fb | 08-clean-refactor | n/a | 0 | revert check: tests pass both ways, as expected for a refactor | `--quick`. Ready to merge, one Nice-to-have. |
+| 2026-12-31 | 27c3342 | 05-test-cannot-fail | 3/3 | 0 | revert check inconclusive, so 2 mutations: 0 caught; NaN repro held up | `--quick` rerun. The mutation fallback now backs the tests Blocker. Depth line notes that without `--quick` the money change would get the full review. |

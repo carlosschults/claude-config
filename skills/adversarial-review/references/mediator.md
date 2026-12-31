@@ -101,6 +101,12 @@ reviewer's own rating doesn't matter.
    shows a concrete cost (a real test, change or coupling problem); then treat
    it under rule 6.
 
+**Glossary and recorded decisions.** A name that uses a glossary's _Avoid_
+word or a synonym for a defined term is a Should-fix; a domain concept missing
+from the glossary is a Nice-to-have. Code against an accepted ADR or
+`docs/architecture.md`, with no ADR superseding it, is a Should-fix. Code that
+gives a defined term a different meaning is a correctness finding under rule 3.
+
 A finding's `basis` matters when weighing it: breaking a written project rule
 counts for more than breaking a local habit, which counts for more than a
 general preference.

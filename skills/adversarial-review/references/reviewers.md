@@ -66,6 +66,13 @@ are judgement calls, and a house standard that endorses the pattern wins:
   places and the shared piece to extract or reuse. A test's expected value
   that recomputes the code's formula is the Tests reviewer's, not a smell.
 
+**Domain terms.** If you were given glossary entries, check the names the diff
+adds or changes against them. A name that uses a word the glossary lists under
+_Avoid_, or a synonym for a defined term (`client` where the glossary defines
+**Customer**), is a finding: quote the entry and suggest the glossary's word.
+A new domain concept with no entry is a finding too: propose the entry to add.
+Set `basis` to `written_instructions`.
+
 ---
 
 ## Design & Performance
@@ -75,6 +82,12 @@ too little. Every new abstraction, interface, layer, option or configuration
 point in the diff has to earn its place by solving a problem the change has
 today. "We might need it later" doesn't count. When you find one that doesn't
 earn its place, say what the simpler version is.
+
+**Recorded decisions.** If you were given decisions from
+`docs/architecture.md` or accepted ADRs, check the change against them. Code
+that goes against one (a dependency the architecture rules out, a pattern an
+ADR rejected) with no new ADR replacing it is a finding: quote the decision,
+and say the fix is to follow it or to record a new ADR that supersedes it.
 
 Look specifically for these, and only ever point at a specific place in the
 diff, never recommend adopting an approach across the codebase:
@@ -155,6 +168,12 @@ say which requirement it is closest to or that none is. If you were given an
 "Out of scope" list or decisions, check the diff against them too: behaviour
 the list rules out, or a decision the code contradicts, is a finding with the
 list's line quoted.
+
+**Defined terms.** If you were given glossary entries, check that the code
+means what the glossary says. Code that counts, filters or computes a defined
+term differently from its definition (an **Active order** defined as unpaid,
+but the query includes paid ones) is a correctness finding: quote the entry
+and the code side by side, and reproduce it like any other bug.
 
 **Breaking it.** Look for: empty, null, zero, negative and boundary inputs;
 off-by-one errors; error paths that don't really handle the error (caught and

@@ -149,6 +149,13 @@ Write a short summary (a few sentences, saying which tier each point came
 from) and paste it into every subagent prompt. Reviewers record that tier in
 each finding's `basis`.
 
+**Domain and architecture documents.** Also read `GLOSSARY.md` (or a glossary
+under `docs/`), `docs/architecture.md` and the accepted ADRs in `docs/adr/`,
+if they exist. They count as written instructions. Pass Conventions,
+Design and Correctness the glossary entries for the terms the diff uses or
+names (with their _Avoid_ words), and the decisions that cover the areas it
+touches. If there are none, say so and they skip these checks.
+
 ## Step 4: Decide how deep to go
 
 Judge the **risk**, not the size.

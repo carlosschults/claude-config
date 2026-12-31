@@ -1,0 +1,5 @@
+orders: Filter the order list by status
+
+Customers can now see only the orders with one status.
+
+Closes #9

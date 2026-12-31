@@ -1,6 +1,6 @@
 ---
 name: adversarial-review
-description: Deep, multi-agent code review of a diff, branch, PR or set of files. Independent reviewer subagents (conventions, design/performance, correctness, tests, and security/compatibility when relevant) each examine the change through one lens, then a mediator verifies their claims by running tests in a throwaway git worktree, checks whether the tests actually exercise the change, and merges everything into one severity-ranked report. Use when the user asks to review a PR, diff or branch, "check this before I merge", "is this ready to merge", "sanity-check this change", "what's wrong with this code", or shares a diff or PR link and wants feedback. Supports --fix, --comment and re-reviews. Drops to a single light pass for low-risk changes such as docs or formatting.
+description: Deep, multi-agent code review of a diff, branch, PR or set of files. Independent reviewer subagents (conventions, design/performance, correctness, tests, and security/compatibility when relevant) each examine the change through one lens, then a mediator verifies their claims by running tests in a throwaway git worktree, checks whether the tests actually exercise the change, and merges everything into one severity-ranked report. Use when the user asks to review a PR, diff or branch, "check this before I merge", "is this ready to merge", "sanity-check this change", "what's wrong with this code", or shares a diff or PR link and wants feedback. Supports --fix, --comment and re-reviews. Drops to a quick single-pass review for small changes in one area that touch no risk area or contract, and to a light pass for changes that can't alter behaviour, such as docs or formatting.
 ---
 
 # Adversarial review
@@ -13,8 +13,12 @@ against the real code and the real test runs before anything reaches the user.
 The point of separate subagents is independence: a reviewer who has read the
 other reviewers' opinions stops disagreeing with them. So if the Agent/Task tool
 isn't available, don't simulate the reviewers one after another in your own
-context. Do one honest single-pass review covering all the lenses yourself, and
-say in the report that this is what happened.
+context. Do one honest single-pass review covering all the lenses yourself.
+Everything else stays: build the review worktree, run the mediator checks in
+`references/verification.md` yourself, and write the report in the format in
+`references/mediator.md`, with **Reviewers:** `single pass, no subagents
+available: <the lenses that applied>`. In each finding, **raised by** names the
+lens that found it.
 
 Reference files (read them when you reach the step that needs them):
 
@@ -37,7 +41,11 @@ Everything is optional:
 - `--rereview [path]`: compare against an earlier report (Step 2). Implied when
   a saved report for the same branch exists and the user asks to "review again"
   or "check the fixes".
-- `--light`: force the single-pass review regardless of risk.
+- `--light`: force the light pass regardless of risk.
+- `--quick`: force the quick review regardless of risk.
+- `--full`: force the full review regardless of risk.
+- `--spec <path>`: the plan or spec file that says what the change should do
+  (Step 5). A bare path is a review target, never a spec.
 
 ## Step 1: Pin down the change, once
 
@@ -52,8 +60,9 @@ Pick the diff in this order:
    have to match.
 3. **"This branch"** or similar: find the default branch
    (`git symbolic-ref --short refs/remotes/origin/HEAD`, or
-   `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and diff
-   from the merge base: `git diff <default>...HEAD`.
+   `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`; with no
+   remote, whichever of `main` and `master` exists locally, and ask if both or
+   neither do) and diff from the merge base: `git diff <default>...HEAD`.
 4. **Nothing specified:** look at `git status`.
    - Staged changes → `git diff --staged`.
    - Otherwise unstaged changes → `git diff`, plus any untracked files that
@@ -118,8 +127,10 @@ then get, in addition to the usual material:
 Go down this list. Everything a higher tier says outranks the tiers below it,
 but keep reading lower tiers for whatever the higher ones don't cover:
 
-1. **Written instructions:** `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, at the
-   root and in the directories the change touches.
+1. **Written instructions:** `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`,
+   `CODING_STANDARDS.md` and any other file that documents how code is written
+   here (a style guide under `docs/`, for example), at the root and in the
+   directories the change touches.
 2. **Tool configuration:** `.editorconfig`, linter and formatter configs
    (`.eslintrc*`, `ruff.toml`, `pyproject.toml` tool sections, `.stylecop.json`,
    `Directory.Build.props` analyzers, ...). Note what these already enforce so
@@ -138,6 +149,13 @@ Write a short summary (a few sentences, saying which tier each point came
 from) and paste it into every subagent prompt. Reviewers record that tier in
 each finding's `basis`.
 
+**Domain and architecture documents.** Also read `GLOSSARY.md` (or a glossary
+under `docs/`), `docs/architecture.md` and the accepted ADRs in `docs/adr/`,
+if they exist. They count as written instructions. Pass Conventions,
+Design and Correctness the glossary entries for the terms the diff uses or
+names (with their _Avoid_ words), and the decisions that cover the areas it
+touches. If there are none, say so and they skip these checks.
+
 ## Step 4: Decide how deep to go
 
 Judge the **risk**, not the size.
@@ -152,8 +170,41 @@ when the user passed `--light`:
 - it changes no configuration that is read at runtime (timeouts, limits,
   connection settings, feature flags, retry policies are behaviour).
 
-**Full review** otherwise, even for a one-line change. A one-character change to
-an authorization check deserves more scrutiny than 300 lines of documentation.
+**Quick review** when the light pass doesn't apply and *all* of these hold,
+or when the user passed `--quick`:
+
+- the change is small and stays in one area: one module or feature, about 50
+  changed lines or fewer, not counting tests;
+- it touches none of the risk areas and none of the contracts listed below;
+- it doesn't change how money is calculated (prices, discounts, tax,
+  billing, currency rounding);
+- it changes no configuration that is read at runtime;
+- it isn't a re-review of a full review.
+
+You review alone, in one pass covering every lens that applies, and you play
+every role: you write and run Correctness's repro tests, then do the
+mediator's work in `references/mediator.md` (rerun the repro tests,
+challenge the Blockers, merge, set the severity, write the report). Still
+build the review worktree (Step 6) and do Steps 5 and 8.
+
+Of the mediator checks in `references/verification.md`, run those up to and
+including the revert check (repro tests, existing tests, baseline, revert
+check), but no coverage. Skip mutations too, except when the revert check is
+inconclusive for a test the change adds (it imports code that doesn't exist at
+the base): then run one or two mutations on the code that test covers, so a
+claim about it rests on a run, not only on reading.
+
+In the report, **Depth:** is `quick review: <why it qualifies, or --quick>`
+and **Reviewers:** is `quick review: <the lenses that applied>; skipped:
+<lens: reason>`. If the pass shows the change reaches further than it looked,
+or you can't settle whether a Blocker is real, say so in the report and offer
+a full review. Do the same when `--quick` forced a change the rules above would
+send to the full review (a risk area, a contract, money): name the reason in
+the Depth line and offer the full review in the Summary.
+
+**Full review** otherwise, or when the user passed `--full`, even for a
+one-line change. A one-character change to an authorization check deserves
+more scrutiny than 300 lines of documentation.
 
 Reviewers for a full review:
 
@@ -170,13 +221,18 @@ Reviewers for a full review:
 tokens or credentials, cryptography or randomness used for security, parsing or
 deserializing input, building SQL or other queries, shell commands, file paths
 or uploads, outbound network calls (SSRF), HTML/template rendering, CORS or
-security headers, and dependency changes.
+security headers, rate or size limits, logging of security events,
+dependency and lockfile changes, CI/CD workflows, Dockerfiles and
+infrastructure-as-code.
 
 **Contracts (Compatibility):** public or exported API of a library, HTTP routes
 and their request/response shapes, OpenAPI/protobuf/GraphQL schemas,
 serialized types (DTOs, JSON property names, enum values that get stored or
 sent), database migrations and schema, message or event payloads, configuration
 keys and environment variables, CLI flags and exit codes, and feature flags.
+A change touches a contract when it renames, removes or changes one. Adding a
+new function, route or field breaks no existing caller, so on its own it
+doesn't bring in Compatibility.
 
 For each reviewer you skip, write one line in the report saying why.
 
@@ -184,12 +240,27 @@ For each reviewer you skip, write one line in the report saying why.
 cheaper `model` to the Agent tool for it. Keep the session's model for
 Correctness, Security, Tests and the mediator.
 
-## Step 5: Find the issue behind the change (for Correctness)
+## Step 5: Find the requirements behind the change (for Correctness)
 
-Correctness checks the change against what it was supposed to do. If the
-caller gave you the requirements (implement-work passes the approved plan's
-goal, acceptance criteria, decisions and scope), use those and skip the lookup
-below. Otherwise look for a GitHub issue, stopping at the first that resolves:
+Correctness checks the change against what it was supposed to do: the
+requirements (acceptance criteria, or failing those the expected behaviour),
+plus the "Out of scope" list and decisions when the source has them. Take
+them from the first source that resolves:
+
+1. **The caller:** implement-work passes the approved plan's goal, acceptance
+   criteria, decisions and scope. Use those and look no further.
+2. **A file the user named** with `--spec`, or in words ("check it against
+   docs/plans/...").
+3. **A plan or spec file on the branch:** a file the change adds or edits
+   under `docs/plans/`, `docs/specs/`, `specs/` or the repository's own place
+   for such documents, or one there whose name matches the branch (plan-work
+   saves `docs/plans/<date>-<slug>.md`, committed on branch `<slug>`).
+4. **A GitHub issue,** found as below.
+
+If more than one resolves and they disagree, use the first and mention the
+other in the report's Requirements line.
+
+To find the issue, stop at the first that resolves:
 
 1. The PR description: closing keywords (`Closes #12`, `Fixes owner/repo#12`)
    or a plain issue link.
@@ -198,14 +269,19 @@ below. Otherwise look for a GitHub issue, stopping at the first that resolves:
 3. Commit messages on the branch: closing keywords or `#12`.
 
 Read it with `gh issue view <N> --comments` (or `gh api repos/{owner}/{repo}/issues/<N>`
-and `.../issues/<N>/comments`). The acceptance criteria are, in order of
-preference: a section headed "Acceptance criteria" (or similar), a task list
-(`- [ ]` items) in the issue body, or failing both, the expected behaviour as
-the description and comments state it. Correctness lists which criteria it
-derived, so the user can see if it read them wrong.
+and `.../issues/<N>/comments`). If it can't be read (no remote, no `gh`, no
+access), ask the user to paste it, naming the number you found. The acceptance
+criteria are, in order of preference: an `# Implementation plan` (plan-issue
+posts one as a comment) by the signed-in user or an `OWNER`, `MEMBER` or `COLLABORATOR`, whose
+Acceptance criteria, Decisions and Out of scope sections you take whole; a
+section headed "Acceptance criteria" (or similar); a task list
+(`- [ ]` items) in the issue body; or, failing all of those, the expected
+behaviour as the description and comments state it. Correctness lists which
+criteria it derived, so the user can see if it read them wrong.
 
-If nothing resolves, ask once: "I couldn't find a linked issue. Paste what the
-change should do, or should Correctness skip checking it against requirements?"
+If nothing resolves, ask once: "I couldn't find a plan, spec or linked issue.
+Paste what the change should do, or should Correctness skip checking it
+against requirements?"
 Take whatever the answer is and move on; never block on it.
 
 ## Step 6: Build the review worktree and run the reviewers
@@ -227,8 +303,9 @@ gets:
 - its own prompt, the shared rules and the schema from `references/reviewers.md`;
 - the absolute path of the review worktree (read-only for everyone except
   Correctness's `review-repro` files);
-- Correctness also gets the issue and its criteria (or the instruction to skip
-  them) and the reproduction instructions, or the reason reproduction is off;
+- Correctness also gets the requirements from Step 5, with the "Out of scope"
+  list and decisions when there are any (or the instruction to skip them),
+  and the reproduction instructions, or the reason reproduction is off;
 - for a re-review, the material from Step 2.
 
 Wait for all of them.

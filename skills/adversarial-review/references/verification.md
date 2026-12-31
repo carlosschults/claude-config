@@ -150,7 +150,9 @@ gave.
 
 Copy each reproduced test's code into the finding (it goes into the report),
 then delete every repro file and any `review-repro` directories left empty.
-`git -C "$WT" status --porcelain` must now be empty.
+Remove what the test runs wrote (`__pycache__/`, `.pytest_cache/` and the like)
+with `git -C "$WT" clean -fdq`; `git -C "$WT" status --porcelain` must now be
+empty.
 
 ### 2. Existing tests
 
@@ -210,9 +212,12 @@ none did ("survived"), and restore the file:
 git -C "$WT" checkout -q "$REVIEWED" -- <file>
 ```
 
-A mutation that doesn't compile doesn't count: pick another. Each survivor is
-a `tests` finding: say which change no test noticed and propose the test that
-would.
+A mutation that doesn't compile doesn't count: pick another. Nor does one
+that gives the same result for every input (an equivalent mutation). One that
+survives only because the tests' inputs happen to give equal results (`//` →
+`/` on an exact multiple, `3.0 == 3`) is a real survivor: the proposed test
+uses inputs that tell the two apart. Each survivor is a `tests` finding: say
+which change no test noticed and propose the test that would.
 
 If the repository already has a mutation tool configured (Stryker.NET,
 StrykerJS, mutmut, cargo-mutants), run it limited to the changed files

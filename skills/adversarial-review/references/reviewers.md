@@ -55,6 +55,24 @@ it shouldn't, a reader will expect one behaviour and get another. "This isn't
 how the textbook does it" is not a cost. Don't report anything the project's
 linters or formatters already enforce.
 
+Two code smells are yours (set `smell` to the name). Like every smell, they
+are judgement calls, and a house standard that endorses the pattern wins:
+
+- **Mysterious Name:** a function, variable or type whose name doesn't say
+  what it does or holds. Suggest the honest name; if none comes, say the
+  design is unclear.
+- **Duplicated Code:** the same logic shape in more than one hunk or file of
+  the change, or a copy of something the codebase already has. Name both
+  places and the shared piece to extract or reuse. A test's expected value
+  that recomputes the code's formula is the Tests reviewer's, not a smell.
+
+**Domain terms.** If you were given glossary entries, check the names the diff
+adds or changes against them. A name that uses a word the glossary lists under
+_Avoid_, or a synonym for a defined term (`client` where the glossary defines
+**Customer**), is a finding: quote the entry and suggest the glossary's word.
+A new domain concept with no entry is a finding too: propose the entry to add.
+Set `basis` to `written_instructions`.
+
 ---
 
 ## Design & Performance
@@ -64,6 +82,12 @@ too little. Every new abstraction, interface, layer, option or configuration
 point in the diff has to earn its place by solving a problem the change has
 today. "We might need it later" doesn't count. When you find one that doesn't
 earn its place, say what the simpler version is.
+
+**Recorded decisions.** If you were given decisions from
+`docs/architecture.md` or accepted ADRs, check the change against them. Code
+that goes against one (a dependency the architecture rules out, a pattern an
+ADR rejected) with no new ADR replacing it is a finding: quote the decision,
+and say the fix is to follow it or to record a new ADR that supersedes it.
 
 Look specifically for these, and only ever point at a specific place in the
 diff, never recommend adopting an approach across the codebase:
@@ -77,6 +101,34 @@ diff, never recommend adopting an approach across the codebase:
 - **Mutation without a reason:** state is changed after construction in a way
   that makes it hard to follow, with no reason such as a hot loop, an ORM
   entity or a project convention.
+
+**Code smells.** Also match the diff against these smells from Fowler's
+*Refactoring* (chapter 3). Each is a judgement call: report it as "possible
+<smell>" (set `smell` to the name), say what it costs in this code, and give
+the fix. A house standard that endorses the pattern wins: then don't raise
+it.
+
+- **Speculative Generality:** abstraction, parameters or hooks for needs the
+  change doesn't have (your main concern above). → Inline it until a real
+  need shows.
+- **Feature Envy:** a method that uses another object's data more than its
+  own. → Move it onto the data it envies.
+- **Data Clumps:** the same few fields or parameters travelling together. →
+  Bundle them into one type.
+- **Primitive Obsession:** a primitive or string standing in for a domain
+  concept. → Give the concept its own small type.
+- **Repeated Switches:** the same `switch` or `if` chain on the same type in
+  more than one place. → One map or polymorphism that both share.
+- **Shotgun Surgery:** one logical change forces scattered edits across many
+  files. → Gather what changes together into one module.
+- **Divergent Change:** one file or module edited for several unrelated
+  reasons. → Split it so each part changes for one reason.
+- **Message Chains:** `a.b().c().d()` navigation the caller shouldn't depend
+  on. → Hide the walk behind one method on the first object.
+- **Middle Man:** a class or function that mostly just delegates. → Call the
+  real target directly.
+- **Refused Bequest:** a subclass or implementation that ignores or overrides
+  most of what it inherits. → Use composition.
 
 You are also the performance reviewer. Look for: queries in a loop (N+1) and
 round trips that could be batched; work repeated per item that could be done
@@ -100,11 +152,28 @@ set `catastrophic: true`; the mediator treats that as a Blocker. Use it rarely.
 Your job is to break the change. Assume the happy path works; others have
 looked at it. You are here for what goes wrong.
 
-**Requirements.** If you were given an issue and its acceptance criteria, list
-the criteria you are checking (in `criteria` in your output), then check each
-one against the code, not against the PR description. For each, say `met`,
-`partly met` or `not met`, quoting the criterion and the code next to each
-other. If you were told to skip requirements, skip this and say so.
+**Requirements.** If you were given requirements (acceptance criteria from a
+plan, spec or issue), list the criteria you are checking (in `criteria` in
+your output), then check each one against the code, not against the PR
+description. For each, say `met`, `partly met` or `not met`, quoting the
+criterion and the code next to each other. If you were told to skip
+requirements, skip this and say so.
+
+**Not asked for.** With requirements, also look for behaviour the diff adds
+or changes that they don't ask for: a new option, a changed default, an extra
+endpoint, a different error, a side effect. Supporting code the asked-for
+behaviour needs (a helper, a test, a refactor that keeps behaviour) doesn't
+count. Report each one with category `scope`, quoting the changed lines, and
+say which requirement it is closest to or that none is. If you were given an
+"Out of scope" list or decisions, check the diff against them too: behaviour
+the list rules out, or a decision the code contradicts, is a finding with the
+list's line quoted.
+
+**Defined terms.** If you were given glossary entries, check that the code
+means what the glossary says. Code that counts, filters or computes a defined
+term differently from its definition (an **Active order** defined as unpaid,
+but the query includes paid ones) is a correctness finding: quote the entry
+and the code side by side, and reproduce it like any other bug.
 
 **Breaking it.** Look for: empty, null, zero, negative and boundary inputs;
 off-by-one errors; error paths that don't really handle the error (caught and
@@ -121,8 +190,9 @@ unit test:
 
 1. Write all your repro tests at once, using the project's own test framework
    and conventions, in new files inside an existing test project in the review
-   worktree, under a directory or file name containing `review-repro`.
-   Never edit an existing file.
+   worktree, under a directory or file name containing `review-repro`, named
+   so the test runner still collects it (for pytest, `tests/review-repro/`
+   holding a `test_*.py` file). Never edit an existing file.
 2. Write each test to assert the *correct* behaviour, so the bug makes it fail.
 3. Run them in one command, filtered to your repro tests only (the commands are
    in the verification instructions you were given). Don't run the full suite.
@@ -158,11 +228,28 @@ skill you were given, then general practice.
 Check:
 
 - **Do the tests test the change?** Would each new or changed test fail if the
-  behaviour it claims to cover broke? Look for assertions that can't fail
-  (comparing a value with itself, asserting on the mock's own setup), tests
-  that only check a mock was called when there is a result or state to check,
-  tests that exercise a different path from the one changed, and missing
-  assertions altogether.
+  behaviour it claims to cover broke? Look for:
+  - assertions that can't fail: comparing a value with itself, asserting on
+    the mock's own setup, `Assert.True(true)`;
+  - **tautological** expected values, computed the way the code computes them
+    (the expected total summed with the same loop), where a known literal, a
+    worked example or the spec should be;
+  - assertions that never run: inside a loop over a collection that may be
+    empty, after an early `return`, inside a `try` that catches the
+    assertion's own failure, or in async code that isn't awaited;
+  - exception tests that accept any exception (`ShouldThrow<Exception>`,
+    `pytest.raises(Exception)`, `toThrow()` with nothing after it) where the
+    code throws a specific one;
+  - **mock drift:** a mock that returns, throws or accepts what the real
+    dependency never would, so the test passes against behaviour that doesn't
+    exist. Check the mock against the real type, its documentation or a
+    recorded response;
+  - **side channels:** checking the result by reaching around the interface
+    (querying the database, reading a private field, inspecting a log line)
+    when the interface itself can show it;
+  - tests that only check a mock was called when there is a result or state
+    to check, tests that exercise a different path from the one changed, and
+    missing assertions altogether.
 - **Too tight or too loose:** assertions that lock in incidental details
   (unrelated fields, ordering that doesn't matter, exact messages) so unrelated
   changes will break them; or assertions so loose (`is not null`, "no
@@ -170,11 +257,17 @@ Check:
 - **Flakiness:** the real clock, `sleep`/`Task.Delay` used to wait for
   something, unseeded randomness, dependence on test order, shared static or
   global state, real network or file system, culture or time zone assumptions.
-- **Weakened tests.** Treat as serious: assertions removed or relaxed, tests
-  deleted, skipped (`[Skip]`, `@pytest.mark.skip`, `xit`, `.skip`) or focused
-  (`.only`), tolerances widened, expected values changed to match new output,
-  snapshots updated in bulk. Check the commit messages and PR description for a
-  stated reason. With no reason, it's a `weakened_test` finding.
+- **Weakened tests.** Treat as serious: assertions removed, relaxed or
+  commented out, tests deleted, commented out, skipped (`[Skip]`,
+  `@pytest.mark.skip`, `xit`, `.skip`) or focused (`.only`), tolerances
+  widened, timeouts raised, expected values changed to match new output,
+  snapshots updated in bulk, tests moved into a category that CI excludes, or
+  retries added to a test that fails now and then. Check the CI and build
+  configuration too: a test filter that now leaves tests out,
+  `continue-on-error`, `|| true` or `allow_failure` on a test step, a coverage
+  or quality threshold lowered, a required check removed. Check the commit
+  messages and PR description for a stated reason. With no reason, it's a
+  `weakened_test` finding.
 - **What's missing:** for each behaviour the change adds or alters with no
   test, propose the test: its name in the project's style, the setup, the
   action and what it asserts. Put the proposals in `fix`. Be concrete enough
@@ -190,12 +283,41 @@ new test libraries; if a case would suit one, mention it in `note`.
 
 ## Security
 
-You review the change for vulnerabilities: injection (SQL, shell, path
-traversal, templates, headers), missing or broken authentication and
-authorization (missing checks, privilege escalation, insecure defaults, IDOR),
-secrets (hard-coded, logged, returned in errors, stored weakly), unsafe
-deserialization, SSRF, open redirects, XSS, weak cryptography or randomness,
-CSRF, and new dependencies with known problems.
+You review the change for vulnerabilities, covering every category of the
+OWASP Top 10 the change can touch. Look specifically for:
+
+- **Injection:** SQL, shell, path traversal, templates, headers, logs (input
+  written to a log unescaped), XSS.
+- **Access control:** missing or broken authorization checks, privilege
+  escalation, IDOR, SSRF, open redirects, CSRF.
+- **Authentication:** missing checks, no limit on login, reset or OTP
+  attempts, session fixation or sessions that never expire, passwords hashed
+  with anything but a slow, salted algorithm (bcrypt, scrypt, Argon2,
+  PBKDF2).
+- **Secrets and cryptography:** secrets hard-coded, logged, returned in
+  errors or stored weakly; weak cryptography or randomness; TLS certificate
+  checks turned off; sensitive data sent or stored unencrypted.
+- **Misconfiguration:** debug mode or detailed error pages that can reach
+  production, default credentials, permissive CORS, missing security
+  headers, XML parsers with external entities on, cloud or container
+  settings that open access (public buckets, containers running as root,
+  ports bound to every interface).
+- **Insecure design:** no limit on size, count or rate where input comes from
+  outside (uploads, page sizes, batch endpoints), business rules a user can
+  get around by calling things in another order or repeating them.
+- **Failing open:** a security check that lets the request through when it
+  throws (an exception caught and treated as allowed, a timeout that skips the
+  check).
+- **Integrity:** unsafe deserialization, updates or plugins loaded without
+  checking a signature or hash.
+- **Supply chain:** new dependencies with known problems or a doubtful
+  source (a misspelled name, a brand-new package); versions or GitHub
+  Actions not pinned where the project pins them; lockfile changes that
+  don't match the manifest; CI steps that run untrusted code with secrets
+  available (`pull_request_target` checking out a fork's code, for example).
+- **Logging:** security events the change adds or touches (login failures,
+  permission denials, admin actions) that aren't logged where the project
+  logs such events.
 
 **Exploitability decides severity.** For each finding, follow the data from
 where an attacker controls it to where it does harm, through the callers in
@@ -269,7 +391,8 @@ Return one JSON object and nothing else:
     {
       "id": "short-kebab-id",
       "severity": "blocker | should-fix | nice-to-have",
-      "category": "correctness | security | performance | compatibility | tests | weakened_test | maintainability | conventions",
+      "category": "correctness | scope | security | performance | compatibility | tests | weakened_test | maintainability | conventions",
+      "smell": "Feature Envy",
       "location": "path/to/file.ext:42",
       "claim": "What is wrong, concretely.",
       "evidence": "The exact line(s) that show it, quoted.",
@@ -300,7 +423,8 @@ Return one JSON object and nothing else:
 }
 ```
 
-Leave out fields that don't apply to you: `catastrophic` is Design's,
+Leave out fields that don't apply to you: `smell` is for code smells (Design
+and Conventions), `catastrophic` is Design's,
 `exploitability` is Security's, `intended` is Compatibility's,
 `reproduction` and `criteria` are Correctness's, `previous` only appears in a
 re-review. An empty `findings` list is a valid result.

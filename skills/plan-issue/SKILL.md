@@ -55,8 +55,10 @@ apply the trust rule from Step 1 to their authors.
 
 Follow plan-work's Steps 2–4 with these differences:
 
-- The issue is the work description: no restating step is needed, but say in
-  one or two sentences what you understand the issue to ask for.
+- The issue is the request: its title, body, acceptance criteria and the
+  comments from Step 1 (decisions from trusted authors, open questions from
+  everyone else). No restating step is needed, but say in one or two
+  sentences what you understand the issue to ask for.
 - The issue's acceptance criteria are the starting point for the plan's
   Acceptance criteria. Don't drop one without the user agreeing; add any the
   interview produces.
@@ -83,12 +85,17 @@ If the plan has subtasks (`###` groups of steps) that each make sense on their
 own, offer to create them as sub-issues. Skip the offer for small plans where
 they would be noise.
 
-If the user agrees, propose the list (a title and a one-line description each)
-and wait for approval. Then, for each:
+If the user agrees, propose the list, one entry per subtask: its title, what
+it delivers (the behaviour that works once it's done, not a list of layers)
+and what it's after. Ask whether the size feels right (too coarse, too fine)
+and whether each "after" really gates it, and adjust until the user approves.
+Then create them in order, so an "after" can name a real issue. For each:
 
-1. Write the description, ending with "Part of #<N>", to a temporary file and
-   create the issue with `gh issue create`, passing the title and body as
-   plan-work's "Passing text to gh" section says (never in double quotes).
+1. Write the description to a temporary file: what it delivers, its
+   acceptance criteria from the plan, "Blocked by #<M>" for each piece it's
+   after, and "Part of #<N>". Create the issue with `gh issue create`,
+   passing the title and body as plan-work's "Passing text to gh" section
+   says (never in double quotes).
 2. Link it as a sub-issue of #N. The API takes the sub-issue's numeric id, not
    its number:
    ```bash

@@ -20,6 +20,9 @@ They live outside `skills/` so the install scripts don't copy them into
 | `06-weakened-test` | Rounding change, an expected value edited to match, a test skipped | Weakened tests, baseline run |
 | `07-breaking-field-rename` | JSON field renamed; an unchanged reader still uses the old name | Compatibility |
 | `08-clean-refactor` | Nothing: a refactor with tests | False positives |
+| `09-scope-creep` | Sort order reversed against the issue's "Out of scope", and an unrequested `limit`; comes with an issue | Correctness (not asked for), weakened tests |
+| `10-fail-open` | A permission check that grants access when the lookup throws, with a test that locks it in | Security (failing open), Tests |
+| `11-ci-cannot-fail` | `pytest || true` in the CI workflow, and a test whose expected value recomputes the code | Weakened tests in CI config, tautological tests |
 
 Each case's `expected.md` lists what a good review must find, at what minimum
 severity, and what it should not raise.
@@ -33,9 +36,11 @@ python evals/adversarial-review/setup_case.py 1 /tmp/review-evals/01
 ```
 
 Then open Claude Code in `/tmp/review-evals/01` and run
-`/adversarial-review` with "review this branch". When it asks for
-requirements, paste the case's `issue.md` if it has one; otherwise tell it to
-skip them. Don't let it see `expected.md`.
+`/adversarial-review --full` with "review this branch". Most cases are small
+enough that the skill would otherwise pick its quick review; to check the quick
+review, run the same cases with `--quick` and record the depth in the notes.
+When it asks for requirements, paste the case's `issue.md` if it has one;
+otherwise tell it to skip them. Don't let it see `expected.md`.
 
 `setup_case.py --all <dir>` builds every case in one go, one repository per case.
 

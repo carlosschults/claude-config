@@ -31,7 +31,9 @@ open the PR, unless the user says to stop earlier.
 - Never commit or push to the default branch. Never force-push. Never merge.
 - Never weaken a test to get green: no deleting, skipping or loosening tests,
   and no changing expected values to match new output, unless the plan calls
-  for the behaviour change. Then the commit message says why the test changed.
+  for the behaviour change. The same goes for the CI and build configuration:
+  no test filters that leave tests out, no `continue-on-error` or `|| true` on
+  a test step, no lowered coverage thresholds, no added retries. Then the commit message says why the test changed.
 - Never point anything at a shared environment: no staging or production
   services or databases, no migrations against anything but a local or
   containerized database, no real calls with side effects (email, payments,
@@ -45,7 +47,9 @@ open the PR, unless the user says to stop earlier.
   the changes.
 - Find the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`,
   or `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and
-  fetch it.
+  fetch it. With no remote, use whichever of `main` and `master` exists
+  locally (ask if both or neither do), skip the fetch, and read
+  `origin/<default>` in later steps as the local branch.
 
 ## Step 2: Check the plan is still current
 
@@ -62,6 +66,10 @@ git diff --stat <plan commit> origin/<default> -- <files from the plan>
   does part of the work) → stop and tell the user what changed and which steps
   it affects. Ask whether to adjust the plan or re-plan.
 
+A plan "Written for a new repository" has nothing to compare against: carry
+on. If there's no repository yet, stop and ask the user to create one (an
+empty repository with a README is enough).
+
 If the plan has no "Written against" line, or the commit isn't in this clone
 (`git cat-file -e <plan commit>` fails: it was never pushed, was rebased away,
 or the plan was written elsewhere), say so. Then compare by date instead
@@ -73,6 +81,12 @@ before going on.
 For an issue, implement-issue also passes the comments posted after the plan
 (from trusted authors only). If any changes the requirements, treat it the same
 way.
+
+If the plan has a "To confirm" section, list its questions and ask the user
+which have been answered, and how. An answer that matches the plan's
+assumption changes nothing. One that doesn't is a change to the plan: tell the
+user which steps it affects and ask whether to adjust the plan or re-plan.
+Questions still unanswered stay assumptions; they go into the hand-off.
 
 ## Step 3: Branch, or resume
 
@@ -99,6 +113,8 @@ hand-off.
   explains how to find the commands); the branch is still identical to the
   base. If the full suite is slow, run the tests covering the files the plan
   lists.
+- **New repository:** nothing to build or test yet. Skip the baseline and
+  say so in the hand-off.
 - **Resumed branch:** the branch already holds earlier work, so it can't be the
   baseline. Skip the upfront run.
 
@@ -121,14 +137,29 @@ work through them in order:
 
 - **Bugs first get a test.** When a step fixes a bug, first write the test that
   reproduces it, run it and see it fail for the expected reason, then fix.
-- **Tests come with the code**, as the plan's test plan says, in the
+- **Tests come with the code, one behaviour at a time:** write the test for
+  one behaviour, see it fail, write the code that passes it, then move to the
+  next. Not all the tests first and then all the code: tests written ahead
+  check what you imagine the code will do. Follow the plan's test plan and the
   project's own test style (for C#, also the dotnet-unit-tests skill).
+- **Tests that can fail:** expected values come from somewhere independent of
+  the code (a literal, a worked example, the spec), never computed the way the
+  code computes them. A mock behaves the way the real dependency does: take
+  its responses from the real type, its documentation or a recorded response.
+  Check results through the public interface, not by reaching around it to
+  the database or private state.
 - **Commit per step**, or per logical unit when steps are tiny, using the
-  commit-message skill. With subtasks, prefer at least one commit per subtask.
+  commit-message skill. With subtasks, prefer at least one commit per subtask, and do them in the
+  plan's order, a subtask only after the ones it's "after".
   For an issue, the commit references `#N`; for plain work, tell
   commit-message there is no issue, so it doesn't read one from the branch. If
   the plan is a committed file, tick its step boxes in the same commit, so a
   resumed run can see progress.
+- **Glossary and architecture:** if the plan's Terms section says to add or
+  create, update `GLOSSARY.md` in the first commit, in the format the section
+  uses, so the code that follows can use the terms. Use its terms for names in
+  the code. If the plan has an Architecture section, write it to
+  `docs/architecture.md` in that same commit.
 - **Stay in scope:** no unrelated refactors, no drive-by renames, no new
   dependencies without asking, no public API, schema or configuration changes
   the plan doesn't list.
@@ -235,6 +266,9 @@ show the hand-off to the user.
 - Failing before this work (baseline): <tests, or none>
 - Skipped: <step: why>
 - Screenshots: <paths, or none>
+
+### Still to confirm
+- <question (who answers it)>: built on the assumption <assumption>
 
 ### Deviations from the plan
 - <deviation>: <reason>

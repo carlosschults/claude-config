@@ -1,6 +1,6 @@
 ---
 name: adversarial-review
-description: Deep, multi-agent code review of a diff, branch, PR or set of files. Independent reviewer subagents (conventions, design/performance, correctness, tests, and security/compatibility when relevant) each examine the change through one lens, then a mediator verifies their claims by running tests in a throwaway git worktree, checks whether the tests actually exercise the change, and merges everything into one severity-ranked report. Use when the user asks to review a PR, diff or branch, "check this before I merge", "is this ready to merge", "sanity-check this change", "what's wrong with this code", or shares a diff or PR link and wants feedback. Supports --fix, --comment and re-reviews. Drops to a single light pass for low-risk changes such as docs or formatting.
+description: Deep, multi-agent code review of a diff, branch, PR or set of files. Independent reviewer subagents (conventions, design/performance, correctness, tests, and security/compatibility when relevant) each examine the change through one lens, then a mediator verifies their claims by running tests in a throwaway git worktree, checks whether the tests actually exercise the change, and merges everything into one severity-ranked report. Use when the user asks to review a PR, diff or branch, "check this before I merge", "is this ready to merge", "sanity-check this change", "what's wrong with this code", or shares a diff or PR link and wants feedback. Supports --fix, --comment and re-reviews. Drops to a quick single-pass review for small changes in one area that touch no risk area or contract, and to a light pass for changes that can't alter behaviour, such as docs or formatting.
 ---
 
 # Adversarial review
@@ -41,7 +41,9 @@ Everything is optional:
 - `--rereview [path]`: compare against an earlier report (Step 2). Implied when
   a saved report for the same branch exists and the user asks to "review again"
   or "check the fixes".
-- `--light`: force the single-pass review regardless of risk.
+- `--light`: force the light pass regardless of risk.
+- `--quick`: force the quick review regardless of risk.
+- `--full`: force the full review regardless of risk.
 - `--spec <path>`: the plan or spec file that says what the change should do
   (Step 5). A bare path is a review target, never a spec.
 
@@ -161,8 +163,28 @@ when the user passed `--light`:
 - it changes no configuration that is read at runtime (timeouts, limits,
   connection settings, feature flags, retry policies are behaviour).
 
-**Full review** otherwise, even for a one-line change. A one-character change to
-an authorization check deserves more scrutiny than 300 lines of documentation.
+**Quick review** when the light pass doesn't apply and *all* of these hold,
+or when the user passed `--quick`:
+
+- the change is small and stays in one area: one module or feature, about 50
+  changed lines or fewer, not counting tests;
+- it touches none of the risk areas and none of the contracts listed below;
+- it changes no configuration that is read at runtime;
+- it isn't a re-review of a full review.
+
+You review alone, in one pass covering every lens that applies, and still
+build the review worktree (Step 6). Run the mediator checks in
+`references/verification.md` up to and including the revert check (repro
+tests, existing tests, baseline, revert check), but no mutations or coverage,
+and write the report in the format in `references/mediator.md`, with
+**Depth:** `quick review: <why>` and **Reviewers:** `quick review: <the lenses
+that applied>`. If the pass shows the change reaches further than it looked,
+or you can't settle whether a Blocker is real, say so in the report and offer
+a full review.
+
+**Full review** otherwise, or when the user passed `--full`, even for a
+one-line change. A one-character change to an authorization check deserves
+more scrutiny than 300 lines of documentation.
 
 Reviewers for a full review:
 

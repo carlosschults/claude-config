@@ -36,9 +36,11 @@ python evals/adversarial-review/setup_case.py 1 /tmp/review-evals/01
 ```
 
 Then open Claude Code in `/tmp/review-evals/01` and run
-`/adversarial-review` with "review this branch". When it asks for
-requirements, paste the case's `issue.md` if it has one; otherwise tell it to
-skip them. Don't let it see `expected.md`.
+`/adversarial-review --full` with "review this branch". Most cases are small
+enough that the skill would otherwise pick its quick review; to check the quick
+review, run the same cases with `--quick` and record the depth in the notes.
+When it asks for requirements, paste the case's `issue.md` if it has one;
+otherwise tell it to skip them. Don't let it see `expected.md`.
 
 `setup_case.py --all <dir>` builds every case in one go, one repository per case.
 

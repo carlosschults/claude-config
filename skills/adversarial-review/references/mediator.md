@@ -131,7 +131,7 @@ Summary. Don't write "None".
 ## Review: <what the change does, in a few words>
 
 **Scope:** <PR #N | branch X against Y | staged changes | ...> (`<base>..<head>`), <N files, +A/-D lines>
-**Depth:** <full review | light pass: why>
+**Depth:** <full review | quick review: why | light pass: why>
 **Reviewers:** <the ones that ran>; skipped: <reviewer: reason, ...>
 **Requirements:** <plan or spec `path` | issue #N | issue #N, text provided by the user | provided by the caller or the user | not checked: why>
 **House standards:** <where they came from>

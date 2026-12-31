@@ -31,7 +31,7 @@ name (e.g. `skills/commit-message/` → `/commit-message`).
 
 | Skill | Purpose |
 | --- | --- |
-| [`adversarial-review`](skills/adversarial-review/SKILL.md) | Code review by independent reviewer subagents, with claims checked by running tests in a throwaway worktree, and a mediator that writes one severity-ranked report. |
+| [`adversarial-review`](skills/adversarial-review/SKILL.md) | Code review by independent reviewer subagents, with claims checked by running tests in a throwaway worktree, and a mediator that writes one severity-ranked report. Small changes in one area get a quicker single pass. |
 | [`commit-message`](skills/commit-message/SKILL.md) | Commit messages in the Scoped Commits format. |
 | [`diagnose-bug`](skills/diagnose-bug/SKILL.md) | Find a bug's cause from a fast command that fails on it, test ranked hypotheses, fix it with a regression test, then verify, review and open the PR through `implement-work`'s steps. |
 | [`dotnet-unit-tests`](skills/dotnet-unit-tests/SKILL.md) | Conventions for C#/.NET unit tests. |

@@ -225,9 +225,21 @@ Rules for the content:
 - **Manual testing:** if there's nothing to test by hand (a refactor fully
   covered by tests, build or configuration changes), replace the section with
   one line saying why.
-- **Subtasks:** if the work splits into pieces that make sense on their own
-  (for example backend, UI, data migration), group the steps under a `###`
-  heading per piece. They're still one branch and one PR.
+- **Subtasks:** if the work splits into pieces that make sense on their own,
+  group the steps under a `###` heading per piece. They're still one branch
+  and one PR. Slice them as **tracer bullets**:
+  - Each piece is a narrow path through every layer it needs (data, logic,
+    API, UI, tests) that works and can be checked on its own. Never one layer
+    of everything ("backend", then "UI"): nothing works until the last piece.
+  - Refactoring that makes the change easier comes first, as its own piece.
+  - A piece that needs another one finished first names it in its heading:
+    `### 3. Export archived orders (after 2)`. A piece with no "after" can
+    start at once.
+  - The exception is a **wide refactor**: one mechanical change across many
+    call sites (renaming a shared type or column), which no single slice can
+    land with the build passing. Sequence it expand, migrate, contract: add
+    the new form beside the old, move the callers over in batches (one piece
+    each, after the expand), then remove the old form (after every batch).
 - No open questions outside "To confirm": if something else is still
   undecided, go back to Step 3.
 

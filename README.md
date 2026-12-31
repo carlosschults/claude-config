@@ -55,7 +55,7 @@ shared steps, so install them together (the install scripts copy every skill).
 asked for are adapted from the `code-review` skill in
 [mattpocock/skills](https://github.com/mattpocock/skills) (MIT), and
 `plan-work`'s question rounds and domain-term discipline from its `grilling`
-and `domain-modeling` skills.
+and `domain-modeling` skills, and its tracer-bullet subtasks from `to-tickets`.
 
 `evals/` holds test cases for skills; it isn't installed. See
 [`evals/adversarial-review/README.md`](evals/adversarial-review/README.md).

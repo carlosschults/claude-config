@@ -147,7 +147,8 @@ work through them in order:
   Check results through the public interface, not by reaching around it to
   the database or private state.
 - **Commit per step**, or per logical unit when steps are tiny, using the
-  commit-message skill. With subtasks, prefer at least one commit per subtask.
+  commit-message skill. With subtasks, prefer at least one commit per subtask, and do them in the
+  plan's order, a subtask only after the ones it's "after".
   For an issue, the commit references `#N`; for plain work, tell
   commit-message there is no issue, so it doesn't read one from the branch. If
   the plan is a committed file, tick its step boxes in the same commit, so a

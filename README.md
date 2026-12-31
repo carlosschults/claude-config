@@ -9,6 +9,7 @@ claude-config/
 ├── skills/
 │   ├── adversarial-review/  # Multi-agent code review with test verification
 │   ├── commit-message/      # Scoped Commits format
+│   ├── diagnose-bug/        # Find a bug's cause from a failing loop, then fix it
 │   ├── dotnet-unit-tests/   # C#/.NET unit test conventions
 │   ├── implement-issue/     # Implement a GitHub issue's plan
 │   ├── implement-work/      # Implement an approved plan
@@ -32,6 +33,7 @@ name (e.g. `skills/commit-message/` → `/commit-message`).
 | --- | --- |
 | [`adversarial-review`](skills/adversarial-review/SKILL.md) | Code review by independent reviewer subagents, with claims checked by running tests in a throwaway worktree, and a mediator that writes one severity-ranked report. |
 | [`commit-message`](skills/commit-message/SKILL.md) | Commit messages in the Scoped Commits format. |
+| [`diagnose-bug`](skills/diagnose-bug/SKILL.md) | Find a bug's cause from a fast command that fails on it, test ranked hypotheses, fix it with a regression test, then verify, review and open the PR through `implement-work`'s steps. |
 | [`dotnet-unit-tests`](skills/dotnet-unit-tests/SKILL.md) | Conventions for C#/.NET unit tests. |
 | [`plan-work`](skills/plan-work/SKILL.md) | Plan work without an issue, or a new project from scratch: check its terms against the code, interview area by area, write the plan, then open an issue, commit it, or implement it. |
 | [`plan-issue`](skills/plan-issue/SKILL.md) | Plan a GitHub issue and post the approved plan to it, with optional sub-issues. |
@@ -48,6 +50,10 @@ plan-work ──┬─ open an issue ──> implement-issue ─┐
 plan-issue ────────────────────> implement-issue ─┴─> adversarial-review ─> open-pr
 ```
 
+`diagnose-bug` joins the same path after the fix: it verifies, reviews and
+opens the PR the way `implement-work` does, or hands a fix that needs a plan to
+`plan-issue` or `plan-work`.
+
 `plan-issue` and `implement-issue` load `plan-work` and `implement-work` for the
 shared steps, so install them together (the install scripts copy every skill).
 
@@ -55,7 +61,8 @@ shared steps, so install them together (the install scripts copy every skill).
 asked for are adapted from the `code-review` skill in
 [mattpocock/skills](https://github.com/mattpocock/skills) (MIT), and
 `plan-work`'s question rounds and domain-term discipline from its `grilling`
-and `domain-modeling` skills, and its tracer-bullet subtasks from `to-tickets`.
+and `domain-modeling` skills, and its tracer-bullet subtasks from `to-tickets`. `diagnose-bug` is adapted
+from its `diagnosing-bugs` skill.
 
 `evals/` holds test cases for skills; it isn't installed. See
 [`evals/adversarial-review/README.md`](evals/adversarial-review/README.md).

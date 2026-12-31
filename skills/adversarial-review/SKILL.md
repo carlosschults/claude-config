@@ -169,16 +169,27 @@ or when the user passed `--quick`:
 - the change is small and stays in one area: one module or feature, about 50
   changed lines or fewer, not counting tests;
 - it touches none of the risk areas and none of the contracts listed below;
+- it doesn't change how money is calculated (prices, discounts, tax,
+  billing, currency rounding);
 - it changes no configuration that is read at runtime;
 - it isn't a re-review of a full review.
 
-You review alone, in one pass covering every lens that applies, and still
-build the review worktree (Step 6). Run the mediator checks in
-`references/verification.md` up to and including the revert check (repro
-tests, existing tests, baseline, revert check), but no mutations or coverage,
-and write the report in the format in `references/mediator.md`, with
-**Depth:** `quick review: <why>` and **Reviewers:** `quick review: <the lenses
-that applied>`. If the pass shows the change reaches further than it looked,
+You review alone, in one pass covering every lens that applies, and you play
+every role: you write and run Correctness's repro tests, then do the
+mediator's work in `references/mediator.md` (rerun the repro tests,
+challenge the Blockers, merge, set the severity, write the report). Still
+build the review worktree (Step 6) and do Steps 5 and 8.
+
+Of the mediator checks in `references/verification.md`, run those up to and
+including the revert check (repro tests, existing tests, baseline, revert
+check), but no coverage. Skip mutations too, except when the revert check is
+inconclusive for a test the change adds (it imports code that doesn't exist at
+the base): then run one or two mutations on the code that test covers, so a
+claim about it rests on a run, not only on reading.
+
+In the report, **Depth:** is `quick review: <why it qualifies, or --quick>`
+and **Reviewers:** is `quick review: <the lenses that applied>; skipped:
+<lens: reason>`. If the pass shows the change reaches further than it looked,
 or you can't settle whether a Blocker is real, say so in the report and offer
 a full review.
 

@@ -149,8 +149,10 @@ work through them in order:
   Check results through the public interface, not by reaching around it to
   the database or private state.
 - **Commit per step**, or per logical unit when steps are tiny, using the
-  commit-message skill. With subtasks, prefer at least one commit per subtask, and do them in the
-  plan's order, a subtask only after the ones it's "after".
+  commit-message skill in a subagent with `model: haiku`: tell it what the
+  commit does and why, and the issue rule below; it returns the message and
+  you commit with it. With subtasks, prefer at least one commit per subtask,
+  and do them in the plan's order, a subtask only after the ones it's "after".
   For an issue, the commit references `#N`; for plain work, tell
   commit-message there is no issue, so it doesn't read one from the branch. If
   the plan is a committed file, tick its step boxes in the same commit, so a
@@ -222,10 +224,14 @@ record what was skipped and why.
 
 ## Step 7: Review
 
-1. Run the adversarial-review skill on the branch (`origin/<default>...HEAD`).
-   Give it the requirements yourself, in place of its own issue lookup: the
-   plan's Goal, Acceptance criteria, Decisions and Out of scope, plus the issue
-   number for an issue.
+1. Run the adversarial-review skill on the branch (`origin/<default>...HEAD`)
+   **in a subagent**, so its instructions and working stay out of this
+   conversation and only the report comes back. Tell the subagent to run the
+   skill on behalf of implement-work. Give it the requirements yourself, in
+   place of its own issue lookup: the plan's Goal, Acceptance criteria,
+   Decisions and Out of scope, plus the issue number for an issue. If it
+   returns `full review needed`, run the skill here instead: a subagent can't
+   start the reviewers a full review needs.
 2. Fix every Blocker and Should-fix. For Nice-to-haves, use judgement. For any
    finding you believe is wrong, don't silently ignore it: record the finding
    and why you disagree, for the PR description.
@@ -233,7 +239,7 @@ record what was skipped and why.
 4. **Commit the fixes** with the commit-message skill. The re-review reviews
    commits, so uncommitted fixes would be invisible to it.
 5. Run adversarial-review once more with `--rereview` on the same range and
-   with the same requirements, to check the fixes. Fix any new Blockers,
+   with the same requirements, the same way as in item 1, to check the fixes. Fix any new Blockers,
    verify again, commit, and stop reviewing there. Anything still open goes
    into the hand-off.
 

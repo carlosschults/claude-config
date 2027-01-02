@@ -20,6 +20,11 @@ Everything else stays: build the review worktree, run the mediator checks in
 available: <the lenses that applied>`. In each finding, **raised by** names the
 lens that found it.
 
+The exception is when another skill started you in a subagent to keep the
+review out of its context. Then do a light pass or quick review as usual, but
+if Step 4 says full review, stop there and return only `full review needed:
+<why>` with the base and head, so the caller runs the full review itself.
+
 Reference files (read them when you reach the step that needs them):
 
 - `references/reviewers.md`: the reviewer prompts, the shared rules and the
@@ -236,8 +241,8 @@ doesn't bring in Compatibility.
 
 For each reviewer you skip, write one line in the report saying why.
 
-**Cost.** The Conventions reviewer doesn't need the strongest model: pass a
-cheaper `model` to the Agent tool for it. Keep the session's model for
+**Cost.** Conventions and Design & Performance don't need the strongest model:
+pass `model: sonnet` to the Agent tool for them. Keep the session's model for
 Correctness, Security, Tests and the mediator.
 
 ## Step 5: Find the requirements behind the change (for Correctness)
